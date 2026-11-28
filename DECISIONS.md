@@ -71,10 +71,33 @@ Impactful decisions and assumptions for the Netr take-home. All entries marked [
 
 ---
 
-### D09 — Part 1 pagination: up to 3 pages (~24 results per search)
-**Choice:** Paginate up to 3 pages per keyword × address combination (~24 results at 8 per page).
-**Why:** Beyond position ~24, product placement significance drops sharply (confirmed with Yash). The brief awards plus points for handling pagination correctly; 3 pages is the natural maximum. Consistent with how Zepto typically serves results.
-**Date:** 2026-11-27
+### D09 — Part 1 pagination: crawl until an empty page
+**Choice:** For each (locality, keyword), call `search_products` from `pageNumber` 0 upward until a page returns zero products. Save every page, including the empty one. Safety cap: 15 pages.
+**Alternatives:** A fixed 3 pages (the 2026-11-27 version of this decision, which assumed QuickShelf's 8-per-page layout).
+**Why:** Validated 2026-11-28: MCP pages hold 10 rows, `pageNumber` starts at 0, and depth changes day to day (84 results for Koramangala `protein bar` on 11-28, 90 on 11-27), so a fixed page count either truncates or over-requests. The full list costs about 9 pages per search, roughly 270 search calls per crawl. Positions past about 20 carry little shelf value (background.md: positions 1–8 are the first screen) and the writeup says so, but they are cheap to collect and useful as data.
+**Date:** 2026-11-28
+
+---
+
+### D10 — Part 1 brand: every search result, brand on every row [PROPOSED]
+**Choice:** The CSV holds every search result for all brands. `brand` comes from `get_product_details`, called once per unique `productVariantId` and cached across localities and crawl days. The chosen brand (default "Max Protein") is a config value for the summary, not a row filter.
+**Alternatives:** Only the chosen brand's rows; resolve brand only for likely target-brand rows and leave the rest blank; parse brand from the product name.
+**Why:** The brief's CSV has a `brand` column on every row, and a position only means something next to the rows around it (background.md: "Who took my slots"). Name parsing is wrong in practice: "RiteBite Max Protein ..." has brand "Max Protein". `brandId` was identical across stores, so one call per variant is enough. Cost: roughly 1,000 detail calls on the first crawl (about 50 minutes at 3 s spacing), close to zero on later days.
+**Date:** 2026-11-28
+
+---
+
+### D11 — Part 1 sponsored: report `isAd` as returned, flag in-page repeats
+**Choice:** `sponsored` = `isAd` mapped to yes/no. An extra `duplicate_of_position` column marks a variant repeated within the same search. The writeup states that `isAd` was false on every validated row; Yash spot-checks the storefront (Yelahanka `chips`, Koramangala `peanut butter`) for Ad badges at the repeated slots.
+**Why:** The MCP response carries no other ad signal. Repeats at position 10 suggest ad placements with the flag stripped; the extra column shows them without asserting a guess as fact.
+**Date:** 2026-11-28
+
+---
+
+### D12 — Part 1 MCP client: low-level session, read-only tool allowlist
+**Choice:** Python `mcp` SDK `ClientSession` over `streamable_http_client`, with OAuth through `OAuthClientProvider` (dynamic client registration, PKCE, phone and OTP in the browser, refresh tokens). Tokens are stored outside the repo. The client wrapper refuses any tool other than `get_location_serviceability`, `search_products` and `get_product_details`, and asks for read scopes only. Localities run one at a time, and the primary store ID is re-bound and checked before every keyword.
+**Why:** The MCP places real orders, so a coding mistake must not be able to reach cart or order tools. `mcp.Client` adds a response cache, and a crawler must never return stale results. The location binding is session-wide, so crawling localities in parallel would mix stores.
+**Date:** 2026-11-28
 
 ---
 

@@ -13,7 +13,7 @@ Research findings from pre-implementation discovery. This document is a suppleme
 | [Hardik500/quick-commerce-mcp](https://github.com/Hardik500/quick-commerce-mcp) | 6 | Playwright (browser automation) — drives a real Chrome window | Rejected |
 | [Saksham20/quickcommerce-mcp](https://github.com/Saksham20/quickcommerce-mcp) | 0 | Playwright (browser automation) | Rejected |
 | [proddnav/zepto-cafe-mcp](https://github.com/proddnav/zepto-cafe-mcp) | 16 | Zepto Cafe (food delivery), not grocery/search | Irrelevant |
-| [zeptonow/mcp](https://github.com/zeptonow/mcp) | — | Zepto's official MCP | Post-submission option only |
+| [zeptonow/mcp](https://github.com/zeptonow/mcp) | — | Zepto's official hosted MCP | **Used for Part 1** as a disclosed fallback (see DECISIONS D01) |
 
 **Why all browser-automation MCPs are rejected for Part 1:**
 
@@ -26,26 +26,115 @@ Additionally, none of these tools support:
 
 **The official Zepto MCP (`zeptonow/mcp`):**
 
-Noted as a post-submission bonus to present to Jai — it shows awareness of the ecosystem. Not used for the actual deliverable because it still abstracts away the endpoint reverse-engineering that Part 1 is testing.
+Part 1's data source (decided 2026-11-28). It is Zepto's official agent API on a separate host, not the endpoint the storefront itself calls, so the Part 1 writeup must present it as a fallback after the direct-endpoint attempt in section 2.
+
+README facts (read 2026-11-27):
+- Remote HTTP server at `https://mcp.zepto.co.in/mcp`, not local stdio. Claude Code: `claude mcp add --transport http --scope user zepto https://mcp.zepto.co.in/mcp` (added at user scope 2026-11-27, status "Needs authentication").
+- Auth is OAuth with an Indian mobile number + OTP in the browser.
+- README documents four capability areas only: search, cart (add/update/remove), order placement, order history. No tool names, parameter schemas, result fields, pagination, or address-switching are documented. These have to be learned by connecting.
+- Not a sandbox: orders placed through it are real orders. Never call cart or order tools during audits.
+
+Live validation (2026-11-28, about 21:13-21:18 IST, authenticated, read-only tools only). Supersedes the 2026-11-27 audit notes. 14 calls, no errors, no 429.
+
+- **Tools.** Used: `get_location_serviceability(latitude, longitude)`, `search_products(query, pageNumber=0)`, `get_product_details(product_variant_id)`. Never call: `update_cart`, `add_saved_address`, `update_user_name`, `update_drop_zone`, any `create_*order`. `select_store` refers to a `list_all_stores` tool the server does not expose. Search tool descriptions tell agents to call `get_past_order_items` first; that is shopping-assistant guidance and a crawler ignores it.
+- **Location.** Serviceability returns formatted text, not JSON: `Primary store ID: <uuid>`, `Secondary Store ID: <uuid>`, `Tertiary Store ID: <uuid>`, ETA, store type, and "This location has been linked to your current session for future requests." Pins (OSM Nominatim) and primary stores:
+  - Koramangala 5th Block, 560095: (12.9348429, 77.6189768) -> `796c71f3-568e-4d6d-8767-87285ad4f23a`
+  - Whitefield (ITPL Main Road), 560066: (12.9874754, 77.7360728) -> `1a2ba310-07de-4a70-946c-b54f2a487646`. OSM has no road named "ITPL Main Road"; the pin is the "ITPL" stop on Whitefield Road.
+  - Yelahanka New Town, 560064: (13.0978039, 77.5811889) -> `99949ff5-2335-4704-bbdf-b8f86a90c811`
+  - All nine primary/secondary/tertiary IDs are distinct. Re-binding Koramangala later returned the same three IDs.
+- **Search.** Returns `{products[], query, totalCount}`. 10 rows per page, `pageNumber` starts at 0, `totalCount` is the row count of that page only. Pages 0 and 1 share no variants. Empty page: `{"products":[],"query":"protein bar","totalCount":0}`. Depth varies by day: Koramangala `protein bar` ended with 4 rows on page 8 (84 results) on 11-28, against 90 on 11-27.
+- **Row keys (12).** `id`, `productVariantId`, `variantId`, `cartProductId` (all four identical), `storeProductId`, `name`, `price`, `mrp` (paise), `imageUrl`, `packSize`, `availableQuantity`, `isAd`. No brand, store ID, position or category.
+- **Store binding evidence.** `protein bar` page 0 at Koramangala vs Whitefield: same 10 variants, positions 4 and 6 swapped, every `storeProductId` different, quantities different, prices equal. Repeating Koramangala `protein bar` page 0 about 4 minutes later gave a byte-identical response.
+- **Sponsored.** `isAd` was false on all 64 rows observed. In-page duplicates: Koramangala `peanut butter` page 0 repeats `a2b3f4dd` at positions 6 and 10 (positions 4 and 10 on 11-27); Yelahanka `chips` page 0 repeats `cff91b9e` at positions 2 and 10; same `storeProductId` each time. Unverified hypothesis: position 10 is a sponsored placement served with the ad flag stripped. Needs a storefront spot-check.
+- **Stock.** `availableQuantity` was at least 1 on every row (max 339), so out-of-stock items appear to be left out of search results.
+- **Product details.** Adds `brand`, `brandId`, `category`, `subcategory`, `discountPercent`, `isInStock`, ratings, seller and manufacturer. It follows the bound store: for `1fdab57d`, `storeProductId`, `sellingPrice`, `mrp` and `availableQuantity` matched the search row at Koramangala (12) and at Whitefield (16). The 11-27 mismatch at Yelahanka did not reproduce. `brand` is "Max Protein" for "RiteBite Max Protein ..." products, so brand cannot be parsed from the name. `brandId` is identical across stores.
+- **Auth.** `https://mcp.zepto.co.in/.well-known/oauth-protected-resource` names auth server `https://auth.zepto.co.in` and scopes `tools:read`, `tools:write`, `dev.ucp.shopping.catalog.search:read`, `dev.ucp.shopping.catalog.lookup:read`, `dev.ucp.common.location.search:read`, `dev.ucp.common.location.lookup:read`, plus cart, order and checkout manage scopes. An unauthenticated POST to `/mcp` returns 401 with `WWW-Authenticate: Bearer resource_metadata=..., scope="tools:read"`. Auth server metadata: dynamic registration at `/register`, PKCE `S256`, token endpoint auth `none` allowed, grants `authorization_code` and `refresh_token`.
+- **Rate limits.** None documented, none hit.
+- **Python SDK.** `mcp` 2.3.0 (on `httpx2`). `mcp.Client` layers a response cache, so the crawler uses `ClientSession` with `streamable_http_client` and `OAuthClientProvider` directly.
 
 ---
 
-## 2. Part 1 — Zepto API reverse engineering approach
+## 2. Part 1 — Zepto API: discovered architecture (REA session, 2026-11-27)
 
-**Problem:** Zepto serves results from internal XHR endpoints, not a public API. Location must be set programmatically for 3 Bengaluru addresses.
+> Historical record of the direct-endpoint attempt, kept for the writeup. Not conclusive: the `_rsc` value used was a placeholder, and the GraphQL operation names were guessed, not captured from Zepto's client. Part 1 now uses the MCP (section 1).
 
-**Discovery plan:**
-1. Open Chrome DevTools → Network tab → filter XHR/Fetch on `zepto.in`
-2. Perform a manual search for one keyword while logged in
-3. Identify the search endpoint (likely something like `/api/v2/search` or `/api/v3/products/search`)
-4. Identify the location-setting mechanism (typically one of):
-   - A `serviceability_id` or `store_id` passed in the request body or URL param
-   - A lat/lng pair in a header (e.g. `X-Latitude`, `X-Longitude`)
-   - A session cookie or `address_id` from a prior `/addresses` or `/serviceability` call
-5. Capture the full set of required headers (session token, app version, device fingerprint, etc.)
-6. Replicate in Python with `httpx`
+### Architecture summary
 
-**REA as fallback:** If Zepto obfuscates the calls (unusual for a web app but possible), use REA's `capture_browser_scenario` or `inspect_web_page` against `zepto.in` via CDP to intercept network requests at a lower level.
+Zepto's web app (`zepto.com`) is a Next.js 15 app with Partytown service worker integration. All XHRs from the app are routed through the Partytown service worker, which runs in a separate browser context. This means:
+- CDP Network domain on the main page does not see any bff-gateway calls
+- Standard XHR/fetch intercept in the main window context doesn't work
+- REA's passive `inspect_web_page` / `observe_web_session` captures navigation metadata only, not XHR payloads
+- AWS WAF blocks all direct programmatic HTTP requests (returns a JS challenge page)
+
+### Confirmed API facts
+
+**Base domain:** `https://bff-gateway.zepto.com`
+
+**Location mechanism (confirmed):** Location is set via cookies AND query params simultaneously:
+- Cookie `latitude=12.9253103`
+- Cookie `longitude=77.6367039`  
+- Cookie `serviceability` — URL-encoded JSON containing `primaryStore.storeId`
+- Cookie `user_position` — URL-encoded JSON with full location object
+
+**Store resolution:** `GET https://bff-gateway.zepto.com/lms/api/v2/get_page?latitude=X&longitude=Y&page_type=HOME&version=v2&page_size=3&enforce_platform_type=DESKTOP`
+- Returns store data including `storeId` for the given lat/lng
+- This is the pre-call needed to resolve a pincode/coordinates to a `storeId`
+
+**Auth cookies required:**
+- `aws-waf-token` — AWS WAF bypass token (browser-generated, session-bound)
+- `isAuth=true`
+- `user_id` — UUID
+- `session_id` — UUID  
+- `csrfSecret` — short random string
+- `XSRF-TOKEN` — encoded token
+- `device_id` — UUID
+- `unique_browser_id` — numeric
+
+**App version header:** `appversion: 18.2.11`
+
+**GraphQL endpoint:** `POST https://bff-gateway.zepto.com/api/v1/gateway/graphql/`
+- Wraps responses in `{"data": {"app": ..., "user": ...}}`
+- Introspection disabled; exact operation names not yet recovered
+
+### Key discovery: Next.js RSC search endpoint
+
+Zepto's search results are **server-rendered via React Server Components**. The browser fetches:
+
+```
+GET https://www.zepto.com/search?query=KEYWORD&_rsc=TOKEN
+Headers:
+  accept: text/x-component
+  rsc: 1
+  Cookie: [full auth cookie string including lat/lng/serviceability]
+```
+
+This returns a 200KB+ RSC payload containing the full product listing. Product data confirmed present in the response (`"brand"`, `"price"`, `"mrp"` fields). This is the most accessible data endpoint — it doesn't require knowing the internal bff-gateway search path.
+
+**Store resolution for different addresses:** The `serviceability` cookie must match the lat/lng. For each of the 3 Bengaluru addresses, the flow is:
+1. Set `latitude`, `longitude`, `user_position` cookies to the address coords
+2. Call `/lms/api/v2/get_page?latitude=X&longitude=Y...` to get the `storeId`
+3. Set `serviceability` cookie with the new `storeId`
+4. Call `/search?query=KEYWORD&_rsc=TOKEN` with updated cookies
+
+### Auth strategy for the crawler
+
+The `aws-waf-token` is browser-generated and session-bound. Options:
+- **Recommended:** Use `browser_cookie_export` — export the session cookies from the CDP Chrome session and use them directly in `httpx` requests. The WAF token is valid for the session duration.
+- The auth session from the REA CDP browser can be reused by extracting cookies via CDP `Network.getAllCookies` and passing them to Python `httpx`.
+
+### Confirmed cookies (from live authenticated session, 2026-11-27)
+
+```
+device_id=<redacted>
+aws-waf-token=<redacted>
+isAuth=true
+user_id=<redacted>
+session_id=<redacted>
+csrfSecret=<redacted>
+XSRF-TOKEN=<redacted>
+```
+
+### Known challenges (confirmed, in order of difficulty)
 
 **Known challenges (from brief plus-points, in order of likelihood):**
 - **Location setting** — the hard part. Zepto likely requires resolving a pincode or address to an internal store/serviceability ID before the search endpoint will return location-specific results.

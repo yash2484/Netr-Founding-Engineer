@@ -10,3 +10,15 @@ dist/
 build/
 node_modules/
 .DS_Store
+
+# Tool state
+.serena/
+.pytest_cache/
+.ruff_cache/
+
+# Part 1 bulk crawl data (the CSV, coverage report and raw samples are exported to part1/output/)
+part1/data/
+
+# Local captures from the direct-endpoint attempt (kept on disk, not committed)
+zepto-*.json
+zepto-scripts/

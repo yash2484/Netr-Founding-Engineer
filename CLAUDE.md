@@ -18,7 +18,7 @@ Two independent deliverables:
 
 **Part 1 — Zepto live crawl**
 - Reverse-engineer Zepto's internal search API (not browser automation)
-- 3 Bengaluru addresses × 10 keywords × up to 3 pages (~24–30 results per search)
+- 3 Bengaluru addresses × 10 keywords, every page until an empty one (10 per page, ~85–90 results per search; see D09)
 - Output: CSV + raw JSON responses + half-page writeup
 - Key challenge: setting delivery location programmatically (lat/lng or serviceability_id in header/cookie/payload)
 
