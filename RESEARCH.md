@@ -34,7 +34,7 @@ README facts (read 2026-11-27):
 - README documents four capability areas only: search, cart (add/update/remove), order placement, order history. No tool names, parameter schemas, result fields, pagination, or address-switching are documented. These have to be learned by connecting.
 - Not a sandbox: orders placed through it are real orders. Never call cart or order tools during audits.
 
-Live validation (2026-11-28, about 21:13-21:18 IST, authenticated, read-only tools only). Supersedes the 2026-11-27 audit notes. 14 calls, no errors, no 429.
+Live validation (2026-11-28, about 21:13-21:18 IST, authenticated, read-only tools only). Supersedes the 2026-11-27 audit notes. 14 calls, no errors, no 429. The 11-27 audit's raw responses (13 calls: Koramangala `protein bar` pages 0–8, page 0 at Whitefield and Yelahanka, Koramangala `peanut butter` page 0, one details call at Yelahanka) stay in `zepto-mcp-audit/` as the record of that run.
 
 - **Tools.** Used: `get_location_serviceability(latitude, longitude)`, `search_products(query, pageNumber=0)`, `get_product_details(product_variant_id)`. Never call: `update_cart`, `add_saved_address`, `update_user_name`, `update_drop_zone`, any `create_*order`. `select_store` refers to a `list_all_stores` tool the server does not expose. Search tool descriptions tell agents to call `get_past_order_items` first; that is shopping-assistant guidance and a crawler ignores it.
 - **Location.** Serviceability returns formatted text, not JSON: `Primary store ID: <uuid>`, `Secondary Store ID: <uuid>`, `Tertiary Store ID: <uuid>`, ETA, store type, and "This location has been linked to your current session for future requests." Pins (OSM Nominatim) and primary stores:

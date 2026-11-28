@@ -1,0 +1,104 @@
+[
+ {
+  "file": "search_protein-bar_p0_koramangala.json",
+  "tool": "search_products",
+  "input": {
+   "query": "protein bar",
+   "pageNumber": 0
+  }
+ },
+ {
+  "file": "search_peanut-butter_p0_koramangala.json",
+  "tool": "search_products",
+  "input": {
+   "query": "peanut butter"
+  }
+ },
+ {
+  "file": "search_protein-bar_p1_koramangala.json",
+  "tool": "search_products",
+  "input": {
+   "query": "protein bar",
+   "pageNumber": 1
+  }
+ },
+ {
+  "file": "search_protein-bar_p4_koramangala.json",
+  "tool": "search_products",
+  "input": {
+   "query": "protein bar",
+   "pageNumber": 4
+  }
+ },
+ {
+  "file": "search_protein-bar_p2_koramangala.json",
+  "tool": "search_products",
+  "input": {
+   "query": "protein bar",
+   "pageNumber": 2
+  }
+ },
+ {
+  "file": "search_protein-bar_p3_koramangala.json",
+  "tool": "search_products",
+  "input": {
+   "query": "protein bar",
+   "pageNumber": 3
+  }
+ },
+ {
+  "file": "search_protein-bar_p5_koramangala.json",
+  "tool": "search_products",
+  "input": {
+   "query": "protein bar",
+   "pageNumber": 5
+  }
+ },
+ {
+  "file": "search_protein-bar_p8_koramangala.json",
+  "tool": "search_products",
+  "input": {
+   "query": "protein bar",
+   "pageNumber": 8
+  }
+ },
+ {
+  "file": "search_protein-bar_p6_koramangala.json",
+  "tool": "search_products",
+  "input": {
+   "query": "protein bar",
+   "pageNumber": 6
+  }
+ },
+ {
+  "file": "search_protein-bar_p7_koramangala.json",
+  "tool": "search_products",
+  "input": {
+   "query": "protein bar",
+   "pageNumber": 7
+  }
+ },
+ {
+  "file": "search_protein-bar_p0_whitefield.json",
+  "tool": "search_products",
+  "input": {
+   "query": "protein bar",
+   "pageNumber": 0
+  }
+ },
+ {
+  "file": "search_protein-bar_p0_yelahanka.json",
+  "tool": "search_products",
+  "input": {
+   "query": "protein bar",
+   "pageNumber": 0
+  }
+ },
+ {
+  "file": "get_product_details_1fdab57d_yelahanka.json",
+  "tool": "get_product_details",
+  "input": {
+   "product_variant_id": "1fdab57d-5b36-400d-9e71-98728e53de84"
+  }
+ }
+]
