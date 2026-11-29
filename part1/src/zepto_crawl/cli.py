@@ -31,6 +31,14 @@ def run_date_for(now_utc: datetime) -> str:
     return now_utc.astimezone(IST).date().isoformat()
 
 
+def configure_stdio() -> None:
+    """Write UTF-8 to the console: replies contain ₹, which Windows' default cp1252 console rejects."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8", errors="replace")
+
+
 def _iso_date(value: str) -> str:
     try:
         return date.fromisoformat(value).isoformat()
@@ -103,6 +111,7 @@ async def _crawl(run_date: str, locality_slugs: Sequence[str] | None, keywords: 
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    configure_stdio()
     args = build_parser().parse_args(argv)
     run_date = getattr(args, "date", None) or run_date_for(datetime.now(UTC))
     _setup_logging(run_date if args.command == "crawl" else None)

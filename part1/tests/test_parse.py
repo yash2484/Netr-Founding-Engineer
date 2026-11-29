@@ -50,6 +50,19 @@ def test_parse_search_page_non_json_raises():
         parse_search_page("Store not selected. Please call get_location_serviceability first.")
 
 
+def test_parse_search_page_uses_structured_content():
+    summary = 'Found 10 products for "protein bar":\n\n1. RiteBite Max Protein ... - ₹78 (1 pc (50 g))'
+    page = parse_search_page(summary, json.loads(fixture("search_kor_protein-bar_p0.json")))
+    assert len(page.products) == 10
+    assert page.products[0].price == 7800
+
+
+def test_parse_product_details_uses_structured_content():
+    summary = "**RiteBite Max Protein 10g Protein Bar Choco Almond**\nBrand: Max Protein"
+    info = parse_product_details(summary, json.loads(fixture("details_1fdab57d_kor.json")))
+    assert info.brand == "Max Protein"
+
+
 def test_parse_product_details():
     info = parse_product_details(fixture("details_1fdab57d_kor.json"))
     assert info.product_variant_id == "1fdab57d-5b36-400d-9e71-98728e53de84"

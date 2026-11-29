@@ -1,8 +1,20 @@
+import io
+import sys
 from datetime import UTC, datetime
 
 import pytest
 
-from zepto_crawl.cli import build_parser, run_date_for
+from zepto_crawl.cli import build_parser, configure_stdio, run_date_for
+
+
+def test_configure_stdio_prints_rupee_on_cp1252_console(monkeypatch):
+    raw = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(raw, encoding="cp1252"))
+    monkeypatch.setattr(sys, "stderr", io.TextIOWrapper(io.BytesIO(), encoding="cp1252"))
+    configure_stdio()
+    print("₹78")
+    sys.stdout.flush()
+    assert raw.getvalue().decode("utf-8").strip() == "₹78"
 
 
 def test_run_date_uses_india_time():

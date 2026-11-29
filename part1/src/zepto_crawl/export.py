@@ -44,7 +44,7 @@ def _brand_from_catalog(store: RawStore, variant_id: str) -> str | None:
     if envelope is None:
         return None
     try:
-        return parse_product_details(envelope.text).brand
+        return parse_product_details(envelope.text, envelope.structured_content).brand
     except ParseError:
         return None
 
@@ -82,7 +82,10 @@ def export_run(
         store_id = _primary(store.read(store.binding_path(run_date, loc.slug))) or ""
         for keyword in keywords:
             saved = store.saved_pages(run_date, loc.slug, keyword)
-            pages = [FetchedPage(n, env.fetched_at, parse_search_page(env.text)) for n, env in saved]
+            pages = [
+                FetchedPage(n, env.fetched_at, parse_search_page(env.text, env.structured_content))
+                for n, env in saved
+            ]
             for page in pages:
                 for item in page.data.products:
                     if item.product_variant_id not in brand_cache:

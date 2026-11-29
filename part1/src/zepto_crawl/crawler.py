@@ -65,7 +65,7 @@ def _envelope(
 
 
 def _row_count(envelope: Envelope) -> int:
-    return len(parse_search_page(envelope.text).products)
+    return len(parse_search_page(envelope.text, envelope.structured_content).products)
 
 
 async def bind_store(
@@ -112,7 +112,7 @@ async def crawl_keyword(
         for attempt in (1, 2):
             response = await tools.call(TOOL_SEARCH, arguments)
             try:
-                return response, parse_search_page(response.text)
+                return response, parse_search_page(response.text, response.structured_content)
             except ParseError as exc:
                 if attempt == 1:
                     log.warning("%s/%s page %d unreadable (%s); re-binding", loc.slug, keyword, page, exc)
@@ -178,7 +178,7 @@ async def resolve_brands(tools: Tools, store: RawStore, variant_ids: Iterable[st
         cached = store.read(path)
         if cached is not None:
             try:
-                brands[variant_id] = parse_product_details(cached.text).brand
+                brands[variant_id] = parse_product_details(cached.text, cached.structured_content).brand
                 continue
             except ParseError:
                 pass
@@ -191,7 +191,7 @@ async def resolve_brands(tools: Tools, store: RawStore, variant_ids: Iterable[st
             continue
         store.write(path, _envelope(TOOL_DETAILS, arguments, response, {}))
         try:
-            brands[variant_id] = parse_product_details(response.text).brand
+            brands[variant_id] = parse_product_details(response.text, response.structured_content).brand
         except ParseError:
             brands[variant_id] = None
     return brands
@@ -201,7 +201,10 @@ def _saved_variant_ids(store: RawStore, run_date: str, loc: Locality, keywords: 
     ids: list[str] = []
     for keyword in keywords:
         for _, envelope in store.saved_pages(run_date, loc.slug, keyword):
-            ids.extend(row.product_variant_id for row in parse_search_page(envelope.text).products)
+            ids.extend(
+                row.product_variant_id
+                for row in parse_search_page(envelope.text, envelope.structured_content).products
+            )
     return ids
 
 

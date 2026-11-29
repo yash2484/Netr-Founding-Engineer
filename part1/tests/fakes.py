@@ -109,7 +109,17 @@ class FakeZepto:
         raise AssertionError(f"unexpected tool {tool}")
 
     @staticmethod
-    def _reply(text: str) -> ToolResponse:
+    def _reply(payload: str) -> ToolResponse:
+        """Reply the way the real server does (checked live 2026-11-29).
+
+        search_products and get_product_details put their JSON in structured_content and send a
+        readable summary (with ₹ prices) as the text block. Serviceability and errors are text only.
+        """
+        try:
+            structured = json.loads(payload)
+        except ValueError:
+            structured = None
+        text = payload if structured is None else "Found products: 1. Something - ₹78 (summary, not JSON)"
         return ToolResponse(
-            text=text, is_error=False, structured_content=None, fetched_at="2026-11-29T10:00:00Z"
+            text=text, is_error=False, structured_content=structured, fetched_at="2026-11-29T10:00:00Z"
         )

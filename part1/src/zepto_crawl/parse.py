@@ -5,7 +5,7 @@ producing blank store IDs or silently missing columns.
 """
 
 import re
-from typing import TypeVar
+from typing import Any, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -72,8 +72,10 @@ def parse_serviceability(text: str) -> StoreBinding:
     )
 
 
-def _validate(model: type[M], text: str, what: str) -> M:
+def _validate(model: type[M], text: str, structured: Any, what: str) -> M:
     try:
+        if structured is not None:
+            return model.model_validate(structured)
         return model.model_validate_json(text)
     except ValidationError as exc:
         first = exc.errors()[0]
@@ -83,11 +85,15 @@ def _validate(model: type[M], text: str, what: str) -> M:
         ) from exc
 
 
-def parse_search_page(text: str) -> SearchPage:
-    """Parse one search_products page (JSON)."""
-    return _validate(SearchPage, text, "search_products")
+def parse_search_page(text: str, structured: Any = None) -> SearchPage:
+    """Parse one search_products page.
+
+    The server sends the JSON as structured_content and a readable summary as text, so the
+    structured part wins; text is only parsed when no structured part came back.
+    """
+    return _validate(SearchPage, text, structured, "search_products")
 
 
-def parse_product_details(text: str) -> ProductInfo:
-    """Parse get_product_details (JSON), keeping only the catalog fields the crawler needs."""
-    return _validate(ProductInfo, text, "get_product_details")
+def parse_product_details(text: str, structured: Any = None) -> ProductInfo:
+    """Parse get_product_details, keeping only the catalog fields the crawler needs."""
+    return _validate(ProductInfo, text, structured, "get_product_details")
