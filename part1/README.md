@@ -51,6 +51,7 @@ Prices are rupees. `position` counts every returned row in order across pages. `
 - The client refuses every tool except `get_location_serviceability`, `search_products` and `get_product_details`. The server can also edit carts and place real orders.
 - Login asks for read scopes only. Tokens are stored in `~/.zepto-crawl/`, outside the repo, and are never printed.
 - Calls are at least 3 seconds apart, with backoff on failures and `Retry-After` honoured.
+- The delivery location is held per Zepto account, not per connection. Don't use Zepto's MCP anywhere else (for example in a Claude chat) while a crawl runs: it can switch the crawler's store. The crawler re-sets and checks the store before every keyword, but cannot see a switch in the middle of one.
 
 ## Tests
 

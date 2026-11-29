@@ -52,6 +52,12 @@ Live validation (2026-11-28, about 21:13-21:18 IST, authenticated, read-only too
 - **Rate limits.** None documented, none hit.
 - **Python SDK.** `mcp` 2.3.0 (on `httpx2`). `mcp.Client` layers a response cache, so the crawler uses `ClientSession` with `streamable_http_client` and `OAuthClientProvider` directly.
 
+Live findings from the standalone Python client (2026-11-29):
+
+- **Login.** Dynamic registration succeeded and issued a client ID. The SDK requested `scope=tools:read` (the scope named in the server's 401), narrower than the five read scopes in the client metadata. With that token, `list_tools` still returns all 23 tools, so the scope does not hide write tools; the crawler's allowlist is what keeps them out of reach.
+- **Reply shapes.** `search_products` and `get_product_details` return a readable summary as the text block (for example `Found 10 products for "protein bar": 1. RiteBite ... - ₹78 (1 pc (50 g))`) and the JSON as `structured_content`. Claude Code had been displaying the structured part, which is why the validation above saw JSON. `get_location_serviceability` is text only (`structured_content` is null). The crawler parses `structured_content` first and saves both.
+- **Binding scope.** A brand-new MCP session returned search results before any location call, so the store binding is held per account (or per OAuth client), not per session. Another Zepto MCP session on the same account (for example Claude Code) can change the crawler's store mid-run. The crawler re-binds and checks the store before every keyword; no other Zepto session should run during a crawl.
+
 ---
 
 ## 2. Part 1 — Zepto API: discovered architecture (REA session, 2026-11-27)
