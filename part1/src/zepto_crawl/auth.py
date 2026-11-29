@@ -24,7 +24,7 @@ from mcp.shared.auth import (
     OAuthClientMetadata,
     OAuthToken,
 )
-from mcp.types import Implementation
+from mcp.types import CallToolResult, Implementation
 from pydantic import AnyUrl, BaseModel, ValidationError
 
 from .client import AuthError
@@ -35,6 +35,26 @@ log = logging.getLogger(__name__)
 
 CALLBACK_PORT = 33418
 CLIENT_NAME = "zepto-crawl"
+
+
+class SchemaTolerantSession(ClientSession):
+    """Keep replies that break the tool's own declared output schema.
+
+    Seen live: for some products, Zepto's get_product_details reply does not match the output
+    schema Zepto declares, and the SDK would discard the whole reply. The crawler's pydantic
+    models are the real gate, so a mismatch is logged and the reply kept. Other errors still raise.
+    """
+
+    async def validate_tool_result(self, name: str, result: CallToolResult) -> None:
+        try:
+            await super().validate_tool_result(name, result)
+        except RuntimeError as exc:
+            if not str(exc).startswith(f"Invalid structured content returned by tool {name}"):
+                raise
+            log.warning(
+                "%s reply does not match its declared output schema; keeping it (%s)", name, str(exc)[:160]
+            )
+
 
 _DONE_PAGE = (
     b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\n\r\n"
@@ -149,7 +169,9 @@ async def open_session(
     async with (
         httpx2.AsyncClient(auth=provider, timeout=httpx2.Timeout(30.0, read=300.0)) as http,
         streamable_http_client(MCP_URL, http_client=http) as (read, write),
-        ClientSession(read, write, client_info=Implementation(name=CLIENT_NAME, version="0.1.0")) as session,
+        SchemaTolerantSession(
+            read, write, client_info=Implementation(name=CLIENT_NAME, version="0.1.0")
+        ) as session,
     ):
         await session.initialize()
         yield session

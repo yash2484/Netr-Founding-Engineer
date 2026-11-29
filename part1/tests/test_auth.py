@@ -1,10 +1,13 @@
 import asyncio
 import socket
 
+import anyio
 import pytest
+from mcp import ClientSession
 from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
+from mcp.types import CallToolResult
 
-from zepto_crawl.auth import FileTokenStorage, wait_for_callback
+from zepto_crawl.auth import FileTokenStorage, SchemaTolerantSession, wait_for_callback
 from zepto_crawl.client import AuthError
 
 pytestmark = pytest.mark.anyio
@@ -65,3 +68,29 @@ async def test_callback_rejects_error_param():
 async def test_callback_times_out():
     with pytest.raises(AuthError):
         await wait_for_callback(free_port(), timeout_s=0.2)
+
+
+def offline_session() -> SchemaTolerantSession:
+    send, receive = anyio.create_memory_object_stream(1)
+    return SchemaTolerantSession(receive, send)
+
+
+async def test_schema_mismatch_is_tolerated(monkeypatch):
+    # Seen live: Zepto's own get_product_details reply broke its declared output schema for some products.
+    async def strict(self, name, result):
+        raise RuntimeError(
+            f"Invalid structured content returned by tool {name}: None is not of type 'string'"
+        )
+
+    monkeypatch.setattr(ClientSession, "validate_tool_result", strict)
+    session = offline_session()
+    await session.validate_tool_result("get_product_details", CallToolResult(content=[]))
+
+
+async def test_other_validation_errors_still_raise(monkeypatch):
+    async def strict(self, name, result):
+        raise RuntimeError(f"Tool {name} has an output schema but did not return structured content")
+
+    monkeypatch.setattr(ClientSession, "validate_tool_result", strict)
+    with pytest.raises(RuntimeError):
+        await offline_session().validate_tool_result("search_products", CallToolResult(content=[]))
