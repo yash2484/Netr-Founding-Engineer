@@ -98,14 +98,16 @@ async def crawl_keyword(
     """Fetch every page of one search, resuming after the last saved page."""
     saved = store.saved_pages(run_date, loc.slug, keyword)
     rows = sum(_row_count(env) for _, env in saved)
+    # Each saved page carries the notes so far, so they survive a stop and a resume.
+    earlier_note = saved[-1][1].context.get("note", "") if saved else ""
     if saved and saved[-1][1].context.get("terminal") is True:
-        return SearchOutcome(loc.slug, keyword, "complete", len(saved), rows)
+        return SearchOutcome(loc.slug, keyword, "complete", len(saved), rows, earlier_note)
 
     binding = await bind_store(tools, store, run_date, loc, keyword)
     if binding.primary != expected_primary:
         raise StoreChangedError(f"store changed: {expected_primary} -> {binding.primary}")
 
-    notes: list[str] = []
+    notes: list[str] = [earlier_note] if earlier_note else []
 
     async def fetch(page: int) -> tuple[ToolResponse, SearchPage] | None:
         arguments = {"query": keyword, "pageNumber": page}
@@ -154,6 +156,7 @@ async def crawl_keyword(
             "store_id": binding.primary,
             "rows": len(data.products),
             "terminal": terminal,
+            "note": "; ".join(notes),
         }
         store.write(
             store.page_path(run_date, loc.slug, keyword, page),

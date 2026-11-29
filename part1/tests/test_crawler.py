@@ -102,6 +102,15 @@ async def test_complete_search_makes_no_calls_on_resume(tmp_path):
     assert (outcome.status, outcome.pages, outcome.rows) == ("complete", 3, 14)
 
 
+async def test_resume_keeps_note_of_completed_search(tmp_path):
+    store = RawStore(tmp_path)
+    fake = FakeZepto({LOC_1.slug: STORE_A}, {(STORE_A, KW): pages_with_counts(KW, "v", 10, 4, 10, 2)})
+    [first] = await crawl(fake, store, DATE, localities=(LOC_1,), keywords=(KW,))
+    assert "short" in first.note
+    [again] = await crawl(fake, store, DATE, localities=(LOC_1,), keywords=(KW,))
+    assert again.note == first.note
+
+
 async def test_rebinds_before_every_keyword(tmp_path):
     store = RawStore(tmp_path)
     fake = FakeZepto({LOC_1.slug: STORE_A}, {})
