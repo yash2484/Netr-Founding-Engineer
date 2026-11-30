@@ -6,12 +6,39 @@ Impactful decisions and assumptions for the Netr take-home. All entries marked [
 
 ## Decision Log
 
-### D01 — Part 1: Direct API calls, not browser automation
-**Choice:** Call Zepto's internal XHR endpoints directly from Python.
-**Alternatives:** Browser MCPs (quickcommerce-mcp, zepto-cafe-mcp, Zepto's official MCP at github.com/zeptonow/mcp).
-**Why:** The brief is explicit: "Don't just drive a real browser. Find the endpoints the platform itself calls, and call them directly." All three browser-automation tools are disqualified on this basis. The official Zepto MCP (`zeptonow/mcp`) is noted as an additional option to present post-submission, not as the solution.
-**Discovery method:** Chrome DevTools Network tab for the initial endpoint find; REA (`capture_browser_scenario` or CDP inspection) as fallback if the calls are obfuscated.
-**Date:** 2026-11-27
+### D01 — Part 1 data source: Zepto's official MCP server, called directly from Python
+**Choice:** Collect search results through Zepto's official MCP server (`https://mcp.zepto.co.in/mcp`), called from our own Python code over HTTP with the MCP SDK. No browser runs at crawl time. The storefront's own endpoints were tried first; that attempt is recorded below and in RESEARCH.md section 2.
+**Alternatives:**
+- The storefront's endpoints, called directly. This is what the brief asks for. Tried on 2026-11-27 and not finished.
+- Third-party browser-automation MCPs (quickcommerce-mcp, zepto-cafe-mcp). Rejected: the brief rules out driving a real browser.
+- A headless browser on the storefront. Rejected for the same reason.
+**What was tried first (2026-11-27):**
+- **Finding the calls.** The plan was the DevTools Network tab first, then REA (a CDP-based browser capture tool) if the calls were hidden. They were hidden. zepto.com is a Next.js 15 app that routes its XHRs through a Partytown service worker, which runs in a separate browser context. As a result:
+  - CDP's Network domain on the page never showed the `bff-gateway.zepto.com` calls.
+  - Fetch and XHR intercepts in the main window caught nothing.
+  - REA's passive capture recorded only navigation metadata.
+- **Search.** Results are server-rendered. The browser fetches `www.zepto.com/search?query=…&_rsc=…` with `accept: text/x-component` and `rsc: 1`, and gets back a React Server Components payload of 200 KB or more, with brand, price and MRP inside. The JSON API sits behind `bff-gateway.zepto.com`, including a GraphQL endpoint with introspection turned off.
+- **Location.** It travels in cookies: `latitude`, `longitude`, `user_position`, and `serviceability` (URL-encoded JSON holding the primary store ID). The store comes from a lookup call, `/lms/api/v2/get_page?latitude=…&longitude=…`. Moving to another locality means rewriting all four cookies to match the new store.
+- **Login and bot checks.** A logged-in session carries `user_id`, `session_id`, `csrfSecret`, `XSRF-TOKEN` and `device_id` cookies plus an `appversion` header. On top of that, AWS WAF answers plain programmatic requests with a JavaScript challenge page. Its `aws-waf-token` cookie is minted by a browser and tied to the session.
+- **Where it stopped.** No search call was reproduced from plain Python:
+  - The `_rsc` value used was a placeholder, not one captured from a real navigation.
+  - The GraphQL operation names were guessed, not recovered from Zepto's client code.
+
+  The planned next step was to export the browser session's cookies, WAF token included, into `httpx` and refresh them as they expire. That would have made a browser part of every crawl.
+- **The MCP, first look.** The same day, Zepto's official MCP server was audited through a Claude connector with 13 read-only calls. The raw replies are kept in `zepto-mcp-audit/`. A fuller validation on 2026-11-28 superseded that audit's notes (RESEARCH.md section 1).
+**Why:**
+- The MCP is an endpoint Zepto runs and publishes. Our code calls it directly, with no browser at crawl time and no data copied by hand.
+- It solves the location problem the brief singles out. `get_location_serviceability` binds a latitude and longitude and returns the primary store ID, and searches then answer from that store. Validated on 2026-11-28: the same search at two localities returned a different `storeProductId` on every row and different stock counts, and a repeat call 4 minutes later returned a byte-identical reply.
+- Login is a single phone-and-OTP sign-in through OAuth. Refresh tokens carry later runs.
+- The cost: it is not the endpoint the storefront calls, so it falls short of the brief's wording on that point. The writeup says so.
+**Limits that come with it:**
+- `isAd` was `false` on every row. Whether the MCP marks sponsored slots at all needs a storefront spot-check (D11).
+- Out-of-stock products appear to be left out of results, so stock-outs are unmeasured, not zero.
+- The store binding is held per account, so no other Zepto MCP session may run during a crawl (D12).
+- The server can also edit carts and place orders, so the client allows only three read tools (D12).
+**To switch to the storefront route later:** capture one real RSC search request from a logged-in browser, then automate the WAF token refresh. The locality and keyword loop, raw storage, resume and export can stay as they are.
+**Supersedes:** the 2026-11-27 version of this entry ("call Zepto's internal XHR endpoints directly"). That version also listed Zepto's official MCP among the browser-automation tools. It isn't one: it is a remote HTTP server.
+**Date:** 2026-11-27, revised 2026-11-28
 
 ---
 
@@ -97,8 +124,8 @@ Impactful decisions and assumptions for the Netr take-home. All entries marked [
 ---
 
 ### D12 — Part 1 MCP client: low-level session, read-only tool allowlist
-**Choice:** Python `mcp` SDK `ClientSession` over `streamable_http_client`, with OAuth through `OAuthClientProvider` (dynamic client registration, PKCE, phone and OTP in the browser, refresh tokens). Tokens are stored outside the repo. The client wrapper refuses any tool other than `get_location_serviceability`, `search_products` and `get_product_details`, and asks for read scopes only. Localities run one at a time, and the primary store ID is re-bound and checked before every keyword.
-**Why:** The MCP places real orders, so a coding mistake must not be able to reach cart or order tools. `mcp.Client` adds a response cache, and a crawler must never return stale results. The location binding is session-wide, so crawling localities in parallel would mix stores.
+**Choice:** Python `mcp` SDK `ClientSession` over `streamable_http_client`, with OAuth through `OAuthClientProvider` (dynamic client registration, PKCE, phone and OTP in the browser, refresh tokens). Tokens are stored outside the repo. The client wrapper refuses any tool other than `get_location_serviceability`, `search_products` and `get_product_details`, and asks for read scopes only. Localities run one at a time. The primary store ID is re-bound and checked before every keyword, and confirmed after every search with a product-details call that does not re-bind (added 2026-11-30).
+**Why:** The MCP places real orders, so a coding mistake must not be able to reach cart or order tools. `mcp.Client` adds a response cache, and a crawler must never return stale results. The location binding is held per account, not per session (a fresh session already had a store bound, 2026-11-29), so crawling localities in parallel, or running any other Zepto MCP session during a crawl, would mix stores.
 **Date:** 2026-11-28
 
 ---
