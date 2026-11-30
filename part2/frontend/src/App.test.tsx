@@ -122,94 +122,94 @@ describe("Peakfuel morning dashboard", () => {
     expect(trigger).toHaveFocus();
   });
 
-  it("posts the ask-box question from the side panel and renders the deterministic answer", async () => {
-    const user = userEvent.setup();
-    render(<App />);
-    await openAsk(user);
-    expect(screen.getByRole("textbox", { name: "Question" })).toHaveFocus();
-    await user.type(screen.getByRole("textbox", { name: "Question" }), "What was organic presence?");
-    await user.click(screen.getByRole("button", { name: "Ask" }));
-    expect(await screen.findByText(/organic presence is 0.0%/i)).toBeInTheDocument();
-    expect(screen.getByText(/source attempts: 1 included of 3/i)).toBeInTheDocument();
-    expect(screen.getByText(/2 source rows/i)).toBeInTheDocument();
-    expect(screen.getByText(/some result lists are truncated/i)).toBeInTheDocument();
-    expect(screen.getByText("Brawn")).toBeInTheDocument();
-    expect(screen.getAllByText("3,200").length).toBeGreaterThan(0);
-    expect(screen.getByText(/-10.0 pts organic presence/i)).toBeInTheDocument();
-    expect(screen.getByText(/Loss records \(1\+?\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Stock records \(1\+?\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Competitor records \(1\+?\)/i)).toBeInTheDocument();
-    expect(screen.getByText("Answer ready with source numbers.")).toBeInTheDocument();
-    expect(globalThis.fetch).toHaveBeenCalledWith("/api/ask", expect.objectContaining({ method: "POST" }));
-    await goTo(user, "Stock");
-    expect(screen.getByText(/organic presence is 0.0%/i)).toBeInTheDocument();
-  });
+   it("posts the ask-box question from the side panel and renders the deterministic answer", async () => {
+     const user = userEvent.setup();
+     render(<App />);
+     await openAsk(user);
+     expect(screen.getByRole("textbox", { name: "Your question" })).toHaveFocus();
+     await user.type(screen.getByRole("textbox", { name: "Your question" }), "What was organic presence?");
+     await user.click(screen.getByRole("button", { name: "Ask" }));
+     expect(await screen.findByText(/organic presence is 0.0%/i)).toBeInTheDocument();
+     expect(screen.getByText(/source attempts: 1 included of 3/i)).toBeInTheDocument();
+     expect(screen.getByText(/2 source rows/i)).toBeInTheDocument();
+     expect(screen.getByText(/some result lists are truncated/i)).toBeInTheDocument();
+     expect(screen.getByText("Brawn")).toBeInTheDocument();
+     expect(screen.getAllByText("3,200").length).toBeGreaterThan(0);
+     expect(screen.getByText(/-10.0 pts organic presence/i)).toBeInTheDocument();
+     expect(screen.getByText(/Loss records \(1\+?\)/i)).toBeInTheDocument();
+     expect(screen.getByText(/Stock records \(1\+?\)/i)).toBeInTheDocument();
+     expect(screen.getByText(/Competitor records \(1\+?\)/i)).toBeInTheDocument();
+     expect(screen.getByText("Answer ready with source numbers.")).toBeInTheDocument();
+     expect(globalThis.fetch).toHaveBeenCalledWith("/api/ask", expect.objectContaining({ method: "POST" }));
+     await goTo(user, "Stock");
+     expect(screen.getByText(/organic presence is 0.0%/i)).toBeInTheDocument();
+   });
 
-  it("opens Ask with the slash shortcut and closes it with Escape", async () => {
-    const user = userEvent.setup();
-    render(<App />);
-    await screen.findByRole("heading", { level: 1 });
-    await user.keyboard("/");
-    expect(screen.getByRole("textbox", { name: "Question" })).toHaveFocus();
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("textbox", { name: "Question" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /ask a question/i })).toHaveAttribute("aria-expanded", "false");
-  });
+   it("opens Ask with the slash shortcut and closes it with Escape", async () => {
+     const user = userEvent.setup();
+     render(<App />);
+     await screen.findByRole("heading", { level: 1 });
+     await user.keyboard("/");
+     expect(screen.getByRole("textbox", { name: "Your question" })).toHaveFocus();
+     await user.keyboard("{Escape}");
+     expect(screen.queryByRole("textbox", { name: "Your question" })).not.toBeInTheDocument();
+     expect(screen.getByRole("button", { name: /ask a question/i })).toHaveAttribute("aria-expanded", "false");
+   });
 
-  it("does not invent eligibility for comparison records without a matched cohort", async () => {
-    const user = userEvent.setup();
-    const nullLoss = { ...askLoss, previous: ratio(null, 0, 0), current: ratio(null, 0, 0) };
-    const nullCompetitor = { ...askCompetitor, previous: ratio(null, 0, 0), current: ratio(null, 0, 0) };
-    vi.restoreAllMocks();
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (_input, init) => {
-      if (init?.method === "POST") return json({ status: "answered", answer: "Comparison records", scope: dashboard.scope, intent: null, results: [
-        { group: "unmatched", scope: dashboard.scope, coverage, visibility: null, comparison: null, losses: [nullLoss], stock: null, competitor_movement: [nullCompetitor], total_rows: 1, truncated: false },
-        { group: "matched", scope: dashboard.scope, coverage, visibility: null, comparison: { ...dashboard.comparison, matched_cells: 2 }, losses: [nullLoss], stock: null, competitor_movement: [nullCompetitor], total_rows: 1, truncated: false },
-      ], evidence: [], source_attempt_ids: [], source_attempts_total: 0, formulas: {}, warnings: [] });
-      return json(dashboard);
-    });
-    render(<App />);
-    await openAsk(user);
-    await user.type(screen.getByRole("textbox", { name: "Question" }), "Show comparison records");
-    await user.click(screen.getByRole("button", { name: "Ask" }));
-    expect(await screen.findByText("unmatched")).toBeInTheDocument();
-    expect(screen.getAllByText(/unmeasured \(0 \/ 0\)/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/undefined \(0 \/ 0\)/i).length).toBeGreaterThan(0);
-  });
+   it("does not invent eligibility for comparison records without a matched cohort", async () => {
+     const user = userEvent.setup();
+     const nullLoss = { ...askLoss, previous: ratio(null, 0, 0), current: ratio(null, 0, 0) };
+     const nullCompetitor = { ...askCompetitor, previous: ratio(null, 0, 0), current: ratio(null, 0, 0) };
+     vi.restoreAllMocks();
+     vi.spyOn(globalThis, "fetch").mockImplementation(async (_input, init) => {
+       if (init?.method === "POST") return json({ status: "answered", answer: "Comparison records", scope: dashboard.scope, intent: null, results: [
+         { group: "unmatched", scope: dashboard.scope, coverage, visibility: null, comparison: null, losses: [nullLoss], stock: null, competitor_movement: [nullCompetitor], total_rows: 1, truncated: false },
+         { group: "matched", scope: dashboard.scope, coverage, visibility: null, comparison: { ...dashboard.comparison, matched_cells: 2 }, losses: [nullLoss], stock: null, competitor_movement: [nullCompetitor], total_rows: 1, truncated: false },
+       ], evidence: [], source_attempt_ids: [], source_attempts_total: 0, formulas: {}, warnings: [] });
+       return json(dashboard);
+     });
+     render(<App />);
+     await openAsk(user);
+     await user.type(screen.getByRole("textbox", { name: "Your question" }), "Show comparison records");
+     await user.click(screen.getByRole("button", { name: "Ask" }));
+     expect(await screen.findByText("unmatched")).toBeInTheDocument();
+     expect(screen.getAllByText(/unmeasured \(0 \/ 0\)/i).length).toBeGreaterThan(0);
+     expect(screen.getAllByText(/undefined \(0 \/ 0\)/i).length).toBeGreaterThan(0);
+   });
 
-  it("clears incompatible stores and reports a failed refresh without hiding the saved scope", async () => {
-    const user = userEvent.setup();
-    render(<App />);
-    await user.click(await screen.findByRole("button", { name: /^stores/i }));
-    await user.click(screen.getByRole("checkbox", { name: /indiranagar/i }));
-    await user.click(screen.getByRole("radio", { name: "Pune" }));
-    await waitFor(() => expect(screen.getByRole("status", { name: "Report status" })).toHaveTextContent(/showing saved scope/i));
-    await openAsk(user);
-    await user.type(screen.getByRole("textbox", { name: "Question" }), "What changed?");
-    expect(screen.getByRole("button", { name: "Ask" })).toBeDisabled();
-    const calls = vi.mocked(globalThis.fetch).mock.calls.map(([input]) => String(input));
-    expect(calls.some((call) => call.includes("stores=S01") && !call.includes("city=Pune"))).toBe(true);
-    expect(calls.some((call) => call.includes("city=Pune") && !call.includes("stores=S01"))).toBe(true);
-  });
+   it("clears incompatible stores and reports a failed refresh without hiding the saved scope", async () => {
+     const user = userEvent.setup();
+     render(<App />);
+     await user.click(await screen.findByRole("button", { name: /^stores/i }));
+     await user.click(screen.getByRole("checkbox", { name: /indiranagar/i }));
+     await user.click(screen.getByRole("radio", { name: "Pune" }));
+     await waitFor(() => expect(screen.getByRole("status", { name: "Report status" })).toHaveTextContent(/showing saved scope/i));
+     await openAsk(user);
+     await user.type(screen.getByRole("textbox", { name: "Your question" }), "What changed?");
+     expect(screen.getByRole("button", { name: "Ask" })).toBeDisabled();
+     const calls = vi.mocked(globalThis.fetch).mock.calls.map(([input]) => String(input));
+     expect(calls.some((call) => call.includes("stores=S01") && !call.includes("city=Pune"))).toBe(true);
+     expect(calls.some((call) => call.includes("city=Pune") && !call.includes("stores=S01"))).toBe(true);
+   });
 
-  it("pauses Ask during a pending refresh so it cannot submit mixed filters", async () => {
-    const user = userEvent.setup();
-    let releaseRefresh: ((response: Response) => void) | undefined;
-    vi.restoreAllMocks();
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
-      if (init?.method === "POST") throw new Error("Ask must remain disabled during refresh");
-      if (String(input).includes("depth=full_search")) return new Promise((resolve) => { releaseRefresh = resolve; });
-      return json(dashboard);
-    });
-    render(<App />);
-    await user.click(await screen.findByRole("radio", { name: "Full search" }));
-    await openAsk(user);
-    await user.type(screen.getByRole("textbox", { name: "Question" }), "What changed?");
-    expect(screen.getByRole("button", { name: "Ask" })).toBeDisabled();
-    expect(screen.getByText(/ask is paused until the displayed report scope is ready/i)).toBeInTheDocument();
-    expect(vi.mocked(globalThis.fetch).mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
-    releaseRefresh?.(json(dashboard));
-  });
+   it("pauses Ask during a pending refresh so it cannot submit mixed filters", async () => {
+     const user = userEvent.setup();
+     let releaseRefresh: ((response: Response) => void) | undefined;
+     vi.restoreAllMocks();
+     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+       if (init?.method === "POST") throw new Error("Ask must remain disabled during refresh");
+       if (String(input).includes("depth=full_search")) return new Promise((resolve) => { releaseRefresh = resolve; });
+       return json(dashboard);
+     });
+     render(<App />);
+     await user.click(await screen.findByRole("radio", { name: "Full search" }));
+     await openAsk(user);
+     await user.type(screen.getByRole("textbox", { name: "Your question" }), "What changed?");
+     expect(screen.getByRole("button", { name: "Ask" })).toBeDisabled();
+     expect(screen.getByText(/ask is paused until the displayed report scope is ready/i)).toBeInTheDocument();
+     expect(vi.mocked(globalThis.fetch).mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+     releaseRefresh?.(json(dashboard));
+   });
 
   it("applies a date preset anchored to the last collected day", async () => {
     const user = userEvent.setup();

@@ -21,16 +21,16 @@ function AskResultDetails({ result }: { result: AnswerResult }) {
   return (
     <div className="ask-result-details">
       {visibility && (
-        <div className="table-scroll compact"><table className="ask-data-table"><caption>Visibility records</caption>
+        <details open><summary>Visibility records</summary><div className="table-scroll compact"><table className="ask-data-table">
           <thead><tr><th scope="col">Channel</th><th scope="col">Slot share</th><th scope="col">Presence</th><th scope="col">Eligible cells</th></tr></thead>
           <tbody>{(["organic", "sponsored"] as const).map((channel) => <tr key={channel}><th scope="row">{channel}</th><td>{ratioDetail(visibility[channel].slot_share, visibility[channel].eligible_cells)}</td><td>{ratioDetail(visibility[channel].presence, visibility[channel].eligible_cells)}</td><td>{visibility[channel].eligible_cells}</td></tr>)}</tbody>
-        </table></div>
+        </table></div></details>
       )}
       {comparison && (
-        <div className="table-scroll compact"><table className="ask-data-table"><caption>Comparison deltas</caption>
+        <details open><summary>Comparison deltas</summary><div className="table-scroll compact"><table className="ask-data-table">
           <thead><tr><th scope="col">Channel</th><th scope="col">Previous slot share</th><th scope="col">Current slot share</th><th scope="col">Slot delta</th><th scope="col">Presence delta</th></tr></thead>
           <tbody>{(["organic", "sponsored"] as const).map((channel) => <tr key={channel}><th scope="row">{channel}</th><td>{ratioDetail(comparison.previous[channel].slot_share, comparison.previous[channel].eligible_cells)}</td><td>{ratioDetail(comparison.current[channel].slot_share, comparison.current[channel].eligible_cells)}</td><td>{delta(comparison[channel].slot_share_delta)}</td><td>{delta(comparison[channel].presence_delta)}</td></tr>)}</tbody>
-        </table></div>
+        </table></div></details>
       )}
       {result.losses && (
         <details open><summary>Loss records ({result.losses.length}{result.truncated ? "+" : ""})</summary><div className="table-scroll compact"><table className="ask-data-table">
@@ -113,8 +113,8 @@ export function AskPanel({ open, scope, disabled, onClose, onEvidence }: { open:
       </div>
       <p className="ask-scope">Uses the scope on screen: {dateRangeLabel(scope.start, scope.end)}, {scopeSummary(scope)}, {depthLabel(scope.depth).toLowerCase()}. Numbers come from approved queries, with the SQL attached.</p>
       <form ref={formRef} className="ask-form" onSubmit={submit}>
-        <label htmlFor="ask-question">Question</label>
-        <textarea ref={inputRef} id="ask-question" name="question" rows={3} value={question} onChange={(event) => setQuestion(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); formRef.current?.requestSubmit(); } }} placeholder="Where did organic presence fall yesterday?" />
+        <label htmlFor="ask-question">Your question</label>
+        <textarea ref={inputRef} id="ask-question" name="question" rows={3} value={question} onChange={(event) => setQuestion(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); formRef.current?.requestSubmit(); } }} placeholder="How did we do on protein bar this week?" />
         <div className="ask-actions">
           <span className="ask-hint">Enter to ask, Shift+Enter for a new line</span>
           <button className="primary-button" type="submit" disabled={disabled || loading || !question.trim()}>{loading ? "Reading…" : "Ask"}</button>
