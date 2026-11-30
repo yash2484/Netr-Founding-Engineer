@@ -1,0 +1,193 @@
+{
+  "tool": "get_product_details",
+  "arguments": {
+    "product_variant_id": "1fdab57d-5b36-400d-9e71-98728e53de84"
+  },
+  "fetched_at": "2026-11-29T17:07:48Z",
+  "is_error": false,
+  "text": "**RiteBite Max Protein 10g Protein Bar Choco Almond**\nBrand: Max Protein\n\n**Pricing:**\n- Price: ₹78 (2% off)\n- MRP: ₹80\n\n**Availability:**\n- In Stock: 3 available\n\n**Rating:**\n- 4.8/5 (29997 ratings)\n\n**Description:**\nMax Protein Choco Almond Bar is the perfect bar for your daily lifestyle with no preservatives and no artificial sweeteners with a balance of taste and health and 100% vegetarian.\n\n**Key Highlights:**\n- product type: Protein Bar\n- dietary preference: Veg\n- flavour: Choco Almond\n- weight: 50 g\n- unit: 1 pc (50 g)\n\n**Highlights:**\n- brand: Max Protein\n- product type: Protein Bar\n- variant: Almond\n- dietary preference: Veg\n- key features: Contains 10g protein per bar, includes 5g dietary fiber, no added sugar for guilt-free snacking, provides 2 hours of sustained energy\n- flavour: Choco Almond\n- item form: Bar\n- weight: 50 g\n- ingredients: Protein Blend (29%) (Soy Nuggets, Whey Protein Concentrate, Calcium Caseinate, Soy Concentrate), Dietary Fiber (16%) (Fructooligosaccharide, Chicory Root Fiber), Dark Compound No Added Sugar (12%) (Maltitol, Edible Vegetable Fat (Hydrogenated), Cocoa Solids, Emulsifier (Soy Lecithin)), Maltitol, Whole Grain Rolled Oats (8%), Almonds (7%), Brown Rice Crispy, Edible Vegetable Oil (High Oleic Sunflower Oil), Humectant (Glycerine), Cocoa Powder, Cocoa Mass, Flaxseeds, Tribasic Calcium Phosphate, Emulsifier (Soy Lecithin), Binding Agent (Guar Gum), Soy Protein Isolate, Salt and Citric Acid, Antioxidants (Vitamin C), Added Vitamins and Minerals\n- unit: 1 pc (50 g)\n- allergen information: Contains: Cereals, Nuts\n- fssai license: 10013021000591\n- nutrition information: Energy (kcal): 179.0, Protein (g): 10.0, Total Carbohydrate (g): 27.5, Dietary Fiber (g): 5.0, Sugar (g): 0.5, Polyol (Maltitol) (g): 8.7, Net Carbs (g): 13.8, Total Fat (g): 6.8, Saturated Fat (g): 1.2, Trans Fat (g): 0.0, Cholesterol (mg): 0.0, Sodium (mg): 210.0\n- packaging type: Pouch\n- storage instruction: Store in a cool dry place & hygienic condition\n- organic: No\n- speciality: 10 g Protein, 5 g Fibre, 21 Vitamin and Mineral, and Omega 3\n\n**Additional Information:**\n- disclaimer: All images are for representational purposes only. It is advised that you read the batch and manufacturing details, directions for use, allergen information, health and nutritional claims (wherever applicable), and other details mentioned on the label before consuming the product. For combo items, individual prices can be viewed on the page.\n- customer care details: In case of any issue, contact us\nE-mail address: support@zeptonow.com\n- Seller Name: Geddit Convenience Private Limited\n- Seller Address: Geddit Convenience Private Limited, Unit 508, Sakti Statesman, 5th floor, Green Glen Layout, No.37/301/34/1, SY.NO.34, Ibblur Village, Begur Hobli, Bangalore, Karnataka-560103\n- Seller License No.: 11521998000248\n- Manufacturer or Marketer Name: Naturell India Private Limited\n- Manufacturer or Marketer Address: Naturell India Private Limited, Kailash Business Park, A-2009, Hiranadani Link Rd, Vikhroli West, Mumbai, Maharashtra 400079.\n- Country of Origin: India\n- Shelf Life: 12 months\n\n**Return & Exchange Policy:**\n- Non-returnable\n\n**Trust Markers:**\n- No return or replacement: This item is non-returnable and non-replaceable. However, you may request a replacement the same day in the unlikely event that it is delivered incorrect, subject to verification and approval. To facilitate a successful pick-up, please ensure the item is returned in its original condition, along with the manufacturer's packaging. A replacement request can be raised only if the item is unused and returned in its original sealed packaging.\n\nReturn/Replacement/Refund is not available if the item doesn’t meet your expectations.\n- Fast Delivery: Get your essentials delivered quickly, right when you need them. No more waiting, Order now!\n\n**Seller Information:**\n- Seller: Geddit Convenience Private Limited\n- Manufacturer: Naturell India Private Limited\n- Country of Origin: India\n\n**Category:**\n- Munchies > Energy Bars\n\n---\n[SYSTEM NOTE: The following IDs are for internal use when adding to cart. Do not display to user.]\nProduct Variant ID: 1fdab57d-5b36-400d-9e71-98728e53de84\nStore Product ID: e92724d2-2afa-4ad5-9999-937057d7e1aa",
+  "structured_content": {
+    "productId": "851a0781-d974-4e2d-816c-8aaaec1332ac",
+    "productVariantId": "1fdab57d-5b36-400d-9e71-98728e53de84",
+    "storeProductId": "e92724d2-2afa-4ad5-9999-937057d7e1aa",
+    "name": "RiteBite Max Protein 10g Protein Bar Choco Almond",
+    "rawTitle": "",
+    "brand": "Max Protein",
+    "brandId": "54c402c6-ab56-4557-8dcf-c806afbf6d6c",
+    "mrp": 8000,
+    "sellingPrice": 7800,
+    "discountPercent": 2,
+    "formattedMrp": "₹80",
+    "formattedSellingPrice": "₹78",
+    "availableQuantity": 3,
+    "maxAllowedQuantity": 1000,
+    "isActive": true,
+    "isInStock": true,
+    "averageRating": 4.8,
+    "totalRatings": 29997,
+    "description": "Max Protein Choco Almond Bar is the perfect bar for your daily lifestyle with no preservatives and no artificial sweeteners with a balance of taste and health and 100% vegetarian.",
+    "productDetails": [],
+    "highlights": [
+      {
+        "key": "brand",
+        "value": "Max Protein"
+      },
+      {
+        "key": "product type",
+        "value": "Protein Bar"
+      },
+      {
+        "key": "variant",
+        "value": "Almond"
+      },
+      {
+        "key": "dietary preference",
+        "value": "Veg"
+      },
+      {
+        "key": "key features",
+        "value": "Contains 10g protein per bar, includes 5g dietary fiber, no added sugar for guilt-free snacking, provides 2 hours of sustained energy"
+      },
+      {
+        "key": "flavour",
+        "value": "Choco Almond"
+      },
+      {
+        "key": "item form",
+        "value": "Bar"
+      },
+      {
+        "key": "weight",
+        "value": "50 g"
+      },
+      {
+        "key": "ingredients",
+        "value": "Protein Blend (29%) (Soy Nuggets, Whey Protein Concentrate, Calcium Caseinate, Soy Concentrate), Dietary Fiber (16%) (Fructooligosaccharide, Chicory Root Fiber), Dark Compound No Added Sugar (12%) (Maltitol, Edible Vegetable Fat (Hydrogenated), Cocoa Solids, Emulsifier (Soy Lecithin)), Maltitol, Whole Grain Rolled Oats (8%), Almonds (7%), Brown Rice Crispy, Edible Vegetable Oil (High Oleic Sunflower Oil), Humectant (Glycerine), Cocoa Powder, Cocoa Mass, Flaxseeds, Tribasic Calcium Phosphate, Emulsifier (Soy Lecithin), Binding Agent (Guar Gum), Soy Protein Isolate, Salt and Citric Acid, Antioxidants (Vitamin C), Added Vitamins and Minerals"
+      },
+      {
+        "key": "unit",
+        "value": "1 pc (50 g)"
+      },
+      {
+        "key": "allergen information",
+        "value": "Contains: Cereals, Nuts"
+      },
+      {
+        "key": "fssai license",
+        "value": "10013021000591"
+      },
+      {
+        "key": "nutrition information",
+        "value": "Energy (kcal): 179.0, Protein (g): 10.0, Total Carbohydrate (g): 27.5, Dietary Fiber (g): 5.0, Sugar (g): 0.5, Polyol (Maltitol) (g): 8.7, Net Carbs (g): 13.8, Total Fat (g): 6.8, Saturated Fat (g): 1.2, Trans Fat (g): 0.0, Cholesterol (mg): 0.0, Sodium (mg): 210.0"
+      },
+      {
+        "key": "packaging type",
+        "value": "Pouch"
+      },
+      {
+        "key": "storage instruction",
+        "value": "Store in a cool dry place & hygienic condition"
+      },
+      {
+        "key": "organic",
+        "value": "No"
+      },
+      {
+        "key": "speciality",
+        "value": "10 g Protein, 5 g Fibre, 21 Vitamin and Mineral, and Omega 3"
+      }
+    ],
+    "information": [
+      {
+        "key": "disclaimer",
+        "value": "All images are for representational purposes only. It is advised that you read the batch and manufacturing details, directions for use, allergen information, health and nutritional claims (wherever applicable), and other details mentioned on the label before consuming the product. For combo items, individual prices can be viewed on the page."
+      },
+      {
+        "key": "customer care details",
+        "value": "In case of any issue, contact us\nE-mail address: support@zeptonow.com"
+      },
+      {
+        "key": "Seller Name",
+        "value": "Geddit Convenience Private Limited"
+      },
+      {
+        "key": "Seller Address",
+        "value": "Geddit Convenience Private Limited, Unit 508, Sakti Statesman, 5th floor, Green Glen Layout, No.37/301/34/1, SY.NO.34, Ibblur Village, Begur Hobli, Bangalore, Karnataka-560103"
+      },
+      {
+        "key": "Seller License No.",
+        "value": "11521998000248"
+      },
+      {
+        "key": "Manufacturer or Marketer Name",
+        "value": "Naturell India Private Limited"
+      },
+      {
+        "key": "Manufacturer or Marketer Address",
+        "value": "Naturell India Private Limited, Kailash Business Park, A-2009, Hiranadani Link Rd, Vikhroli West, Mumbai, Maharashtra 400079."
+      },
+      {
+        "key": "Country of Origin",
+        "value": "India"
+      },
+      {
+        "key": "Shelf Life",
+        "value": "12 months"
+      }
+    ],
+    "keyHighlights": [
+      {
+        "key": "product type",
+        "value": "Protein Bar"
+      },
+      {
+        "key": "dietary preference",
+        "value": "Veg"
+      },
+      {
+        "key": "flavour",
+        "value": "Choco Almond"
+      },
+      {
+        "key": "weight",
+        "value": "50 g"
+      },
+      {
+        "key": "unit",
+        "value": "1 pc (50 g)"
+      }
+    ],
+    "sellerName": "Geddit Convenience Private Limited",
+    "sellerAddress": "Geddit Convenience Private Limited, Unit 508, Sakti Statesman, 5th floor, Green Glen Layout, No.37/301/34/1, SY.NO.34, Ibblur Village, Begur Hobli, Bangalore, Karnataka-560103",
+    "manufacturerName": "Naturell India Private Limited",
+    "countryOfOrigin": "India",
+    "isReturnable": false,
+    "isReplaceable": false,
+    "returnWindowDays": 3,
+    "isSizeExchangeAvailable": false,
+    "trustMarkers": [
+      {
+        "name": "No return or replacement",
+        "description": "This item is non-returnable and non-replaceable. However, you may request a replacement the same day in the unlikely event that it is delivered incorrect, subject to verification and approval. To facilitate a successful pick-up, please ensure the item is returned in its original condition, along with the manufacturer's packaging. A replacement request can be raised only if the item is unused and returned in its original sealed packaging.\n\nReturn/Replacement/Refund is not available if the item doesn’t meet your expectations."
+      },
+      {
+        "name": "Fast Delivery",
+        "description": "Get your essentials delivered quickly, right when you need them. No more waiting, Order now!"
+      }
+    ],
+    "images": [
+      "https://cdn.zeptonow.com/production/ik-seo/tr:w-470,ar-2400-2400,pr-true,f-auto,q-100,dpr-2/cms/product_variant/2ee76326-170f-4cdc-8963-4679882e882d/RiteBite%20Max%20Protein%2010g%20Protein%20Bar%20Choco%20Almond.png",
+      "https://cdn.zeptonow.com/production/ik-seo/tr:w-470,ar-2400-2400,pr-true,f-auto,q-100,dpr-2/cms/product_variant/14a16758-fc72-42db-9e6a-2aa7def969b3/RiteBite%20Max%20Protein%2010g%20Protein%20Bar%20Choco%20Almond.png",
+      "https://cdn.zeptonow.com/production/ik-seo/tr:w-470,ar-2400-2400,pr-true,f-auto,q-100,dpr-2/cms/product_variant/51329313-8b59-43b5-8729-1b459687c3f9/RiteBite%20Max%20Protein%2010g%20Protein%20Bar%20Choco%20Almond.png",
+      "https://cdn.zeptonow.com/production/ik-seo/tr:w-470,ar-2400-2400,pr-true,f-auto,q-100,dpr-2/cms/product_variant/79088219-7d96-44f9-a373-d7b9e4756751/RiteBite%20Max%20Protein%2010g%20Protein%20Bar%20Choco%20Almond.png",
+      "https://cdn.zeptonow.com/production/ik-seo/tr:w-470,ar-2400-2400,pr-true,f-auto,q-100,dpr-2/cms/product_variant/b020df36-9928-421a-9512-e68e36f4c88b/RiteBite%20Max%20Protein%2010g%20Protein%20Bar%20Choco%20Almond.png",
+      "https://cdn.zeptonow.com/production/ik-seo/tr:w-470,ar-2400-2400,pr-true,f-auto,q-100,dpr-2/cms/product_variant/f27f767d-13b1-46b9-8240-04eb23716a1b/RiteBite%20Max%20Protein%2010g%20Protein%20Bar%20Choco%20Almond.png"
+    ],
+    "category": "Munchies",
+    "subcategory": "Energy Bars",
+    "packSize": "1 pc (50 g)",
+    "unitOfMeasure": "GRAM",
+    "weightInGms": 50
+  },
+  "context": {}
+}
