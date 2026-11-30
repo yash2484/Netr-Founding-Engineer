@@ -62,6 +62,7 @@ async def test_store_id_comes_from_binding(tmp_path):
     assert {r["store_id"] for r in rows if r["locality"] == LOC_1.name} == {STORE_A}
     assert {r["store_id"] for r in rows if r["locality"] == LOC_2.name} == {STORE_C}
     assert entry(coverage(summary), LOC_1, KW)["binding_check_ok"] is True
+    assert entry(coverage(summary), LOC_1, KW)["end_store_check_ok"] is True
 
 
 async def test_missing_search_reported_not_zero(tmp_path):
@@ -107,3 +108,20 @@ async def test_raw_samples_copied(tmp_path):
         base / LOC_1.slug / "protein-bar" / "page_02.json"
     ).exists()  # the empty page that ended the search
     assert (base / "catalog" / "a0.json").exists()
+
+
+async def test_csv_rows_carry_search_status(tmp_path):
+    store = await crawled(tmp_path)
+    store.page_path(DATE, LOC_1.slug, KW, 2).unlink()  # as if killed before the terminal page was saved
+    summary = export_run(store, DATE, tmp_path / "out", LOCS, (KW, "chips"))
+    _, rows = read_csv(summary.csv_path)
+    status = {(r["locality"], r["keyword"]): r["search_status"] for r in rows}
+    assert status[(LOC_1.name, KW)] == "incomplete"
+    assert status[(LOC_2.name, KW)] == "complete"
+
+
+async def test_coverage_states_what_the_data_cannot_show(tmp_path):
+    summary = export_run(await crawled(tmp_path), DATE, tmp_path / "out", LOCS, (KW, "chips"))
+    caveats = " ".join(coverage(summary)["caveats"])
+    assert "isAd" in caveats
+    assert "out-of-stock" in caveats

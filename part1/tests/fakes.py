@@ -26,12 +26,13 @@ def serviceability_text(store_id: str) -> str:
     )
 
 
-def search_text(query: str, variant_ids: list[str]) -> str:
+def search_text(query: str, variant_ids: list[str], store_tag: str = "") -> str:
+    """store_tag gives a second store its own storeProductIds, as on the live server."""
     products = [
         {
             "id": v,
             "productVariantId": v,
-            "storeProductId": f"sp-{v}",
+            "storeProductId": f"sp-{store_tag}{v}",
             "cartProductId": v,
             "name": f"Product {v}",
             "price": 5000,
@@ -51,10 +52,10 @@ def details_text(variant_id: str, brand: str) -> str:
     return json.dumps({"productVariantId": variant_id, "brand": brand, "brandId": f"b-{brand}"})
 
 
-def pages_with_counts(query: str, prefix: str, *counts: int) -> list[str]:
+def pages_with_counts(query: str, prefix: str, *counts: int, store_tag: str = "") -> list[str]:
     pages, k = [], 0
     for count in counts:
-        pages.append(search_text(query, [f"{prefix}{k + i}" for i in range(count)]))
+        pages.append(search_text(query, [f"{prefix}{k + i}" for i in range(count)], store_tag))
         k += count
     return pages
 
@@ -75,6 +76,7 @@ class FakeZepto:
         self.details = details or {}
         self.once: list[tuple[str, Callable[[dict[str, Any]], bool], str]] = []
         self.raise_auth_when: Callable[[str, dict[str, Any]], bool] | None = None
+        self.after_call: Callable[[str, dict[str, Any]], None] | None = None  # e.g. another session rebinds
         self.calls: list[tuple[str, dict[str, Any]]] = []
         self.bound: str | None = None
 
@@ -85,6 +87,23 @@ class FakeZepto:
         return [args for name, args in self.calls if name == "search_products"]
 
     async def call(self, tool: str, arguments: dict[str, Any]) -> ToolResponse:
+        try:
+            return self._answer(tool, arguments)
+        finally:
+            if self.after_call:
+                self.after_call(tool, arguments)
+
+    def _row_in_bound_store(self, variant_id: str) -> dict[str, Any] | None:
+        for (store_id, _), pages in self.pages.items():
+            if store_id != self.bound:
+                continue
+            for page in pages:
+                for row in json.loads(page)["products"]:
+                    if row["productVariantId"] == variant_id:
+                        return row
+        return None
+
+    def _answer(self, tool: str, arguments: dict[str, Any]) -> ToolResponse:
         self.calls.append((tool, dict(arguments)))
         if self.raise_auth_when and self.raise_auth_when(tool, arguments):
             raise AuthError("login expired")
@@ -105,7 +124,16 @@ class FakeZepto:
             n = arguments.get("pageNumber", 0)
             return self._reply(pages[n] if n < len(pages) else search_text(arguments["query"], []))
         if tool == "get_product_details":
-            return self._reply(self.details.get(arguments["product_variant_id"], "Product not found."))
+            # As on the live server: details follow the bound store (storeProductId); brand is catalog-wide.
+            variant_id = arguments["product_variant_id"]
+            row = self._row_in_bound_store(variant_id)
+            known = self.details.get(variant_id)
+            if row is None and known is None:
+                return self._reply("Product not found.")
+            data = json.loads(known) if known else {"productVariantId": variant_id}
+            if row is not None:
+                data["storeProductId"] = row["storeProductId"]
+            return self._reply(json.dumps(data))
         raise AssertionError(f"unexpected tool {tool}")
 
     @staticmethod

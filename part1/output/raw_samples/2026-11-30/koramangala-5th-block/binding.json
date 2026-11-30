@@ -1,0 +1,15 @@
+{
+  "tool": "get_location_serviceability",
+  "arguments": {
+    "latitude": 12.9348429,
+    "longitude": 77.6189768
+  },
+  "fetched_at": "2026-11-30T03:58:03Z",
+  "is_error": false,
+  "text": "✅ Zepto delivers to your location!\n\nPrimary store ID: 796c71f3-568e-4d6d-8767-87285ad4f23a\nETA: 10 minutes\nStore Type: PRIMARY_STORE\nNightly Store: No\n\n\nSecondary Store ID: 843e630a-7896-462d-b7cf-712140483ed3\nSecondary ETA: 10 minutes\n\nTertiary Store ID: 83aac9aa-1afa-4758-a0a4-948e3720d4fc\nTertiary ETA: 10 minutes\n\nYou can now search for products and place orders!\n\nThis location has been linked to your current session for future requests.",
+  "structured_content": null,
+  "context": {
+    "locality": "Koramangala 5th Block, 560095",
+    "keyword": null
+  }
+}

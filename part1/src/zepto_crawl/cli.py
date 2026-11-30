@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime, timedelta, timezone
 
 from .auth import open_session
-from .client import AuthError, Tools, ZeptoTools
+from .client import HttpStatusLog, ServerRefusingError, Tools, ZeptoTools, auth_failure, find_error
 from .config import DATA_DIR, KEYWORDS, LOCALITIES, OUTPUT_DIR, TOKEN_DIR, TOOL_SEARCH
 from .crawler import SearchOutcome, crawl
 from .export import export_run
@@ -85,7 +85,8 @@ async def _login() -> int:
 
 async def _check() -> int:
     ok = True
-    async with open_session() as session:
+    http_status = HttpStatusLog()
+    async with open_session(http_status=http_status) as session:
         listing = await session.list_tools()
         tools_by_name = {t.name: t for t in listing.tools}
         for name, params in EXPECTED_TOOLS.items():
@@ -95,7 +96,9 @@ async def _check() -> int:
             ok = ok and good
             print(f"{'ok ' if good else 'BAD'} {name}: expects {sorted(params)}, server has {sorted(found)}")
         # Does a fresh session already have a store? Tells us if the location binding is per session.
-        probe = await ZeptoTools(session).call(TOOL_SEARCH, {"query": "protein bar", "pageNumber": 0})
+        probe = await ZeptoTools(session, http_status=http_status).call(
+            TOOL_SEARCH, {"query": "protein bar", "pageNumber": 0}
+        )
         print("search before any location bind ->", probe.text[:120].replace("\n", " "))
     return 0 if ok else 1
 
@@ -106,8 +109,9 @@ async def _crawl(run_date: str, locality_slugs: Sequence[str] | None, keywords: 
 
     @asynccontextmanager
     async def open_tools() -> AsyncIterator[Tools]:
-        async with open_session() as session:
-            yield ZeptoTools(session)
+        http_status = HttpStatusLog()
+        async with open_session(http_status=http_status) as session:
+            yield ZeptoTools(session, http_status=http_status)
 
     async def job(tools: Tools) -> list[SearchOutcome]:
         return await crawl(tools, RawStore(DATA_DIR), run_date, localities, chosen)
@@ -137,12 +141,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         done = f"{summary.searches_complete}/{summary.searches_total} complete"
         print(f"Coverage: {summary.coverage_path} ({done})")
         return 0
-    except AuthError as exc:
-        print(
-            f"Login problem: {exc}\nRun `python -m zepto_crawl login`, then rerun this command.",
-            file=sys.stderr,
-        )
-        return 2
+    except Exception as exc:
+        # Errors raised inside the MCP session arrive wrapped in exception groups.
+        auth = auth_failure(exc)
+        if auth is not None:
+            print(
+                f"Login problem: {auth}\nRun `python -m zepto_crawl login`, then rerun this command.",
+                file=sys.stderr,
+            )
+            return 2
+        refusing = find_error(exc, ServerRefusingError)
+        if refusing is not None:
+            print(
+                f"Stopped: Zepto kept refusing calls ({refusing}).\n"
+                "Saved pages are kept; rerun the same command later to resume.",
+                file=sys.stderr,
+            )
+            return 3
+        raise
     except KeyboardInterrupt:
         print("Interrupted. Saved pages are kept; rerun the same command to resume.", file=sys.stderr)
         return 130

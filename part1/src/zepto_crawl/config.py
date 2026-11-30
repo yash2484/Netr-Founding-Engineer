@@ -54,7 +54,7 @@ READ_SCOPES = " ".join(
 )
 
 PAGE_SIZE = 10
-MAX_PAGES = 15
+MAX_PAGES = 30  # per search, counting the empty last page; the deepest on 2026-11-30 used 14
 MIN_INTERVAL_S = 3.0
 TARGET_BRAND = "Max Protein"
 

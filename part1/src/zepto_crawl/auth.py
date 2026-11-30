@@ -27,7 +27,7 @@ from mcp.shared.auth import (
 from mcp.types import CallToolResult, Implementation
 from pydantic import AnyUrl, BaseModel, ValidationError
 
-from .client import AuthError
+from .client import AuthError, HttpStatusLog
 from .config import MCP_URL, READ_SCOPES, TOKEN_DIR
 from .storage import write_text_atomic
 
@@ -162,12 +162,18 @@ def build_oauth_provider(token_dir: Path = TOKEN_DIR, port: int = CALLBACK_PORT)
 
 @asynccontextmanager
 async def open_session(
-    token_dir: Path = TOKEN_DIR, port: int = CALLBACK_PORT
+    token_dir: Path = TOKEN_DIR, port: int = CALLBACK_PORT, http_status: HttpStatusLog | None = None
 ) -> AsyncIterator[ClientSession]:
-    """An initialised MCP session; logs in through the browser if no usable token is stored."""
+    """An initialised MCP session; logs in through the browser if no usable token is stored.
+
+    Pass the same HttpStatusLog to ZeptoTools so it can see HTTP status and Retry-After.
+    """
     provider = build_oauth_provider(token_dir, port)
+    hooks = {"response": [http_status]} if http_status is not None else {}
     async with (
-        httpx2.AsyncClient(auth=provider, timeout=httpx2.Timeout(30.0, read=300.0)) as http,
+        httpx2.AsyncClient(
+            auth=provider, timeout=httpx2.Timeout(30.0, read=300.0), event_hooks=hooks
+        ) as http,
         streamable_http_client(MCP_URL, http_client=http) as (read, write),
         SchemaTolerantSession(
             read, write, client_info=Implementation(name=CLIENT_NAME, version="0.1.0")

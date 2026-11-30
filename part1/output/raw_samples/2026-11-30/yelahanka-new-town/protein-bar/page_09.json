@@ -1,0 +1,24 @@
+{
+  "tool": "search_products",
+  "arguments": {
+    "query": "protein bar",
+    "pageNumber": 9
+  },
+  "fetched_at": "2026-11-30T04:53:18Z",
+  "is_error": false,
+  "text": "No products found for query \"protein bar\"",
+  "structured_content": {
+    "products": [],
+    "query": "protein bar",
+    "totalCount": 0
+  },
+  "context": {
+    "locality": "Yelahanka New Town, 560064",
+    "keyword": "protein bar",
+    "page": 9,
+    "store_id": "99949ff5-2335-4704-bbdf-b8f86a90c811",
+    "rows": 0,
+    "terminal": true,
+    "note": ""
+  }
+}
