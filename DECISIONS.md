@@ -1,6 +1,8 @@
 # DECISIONS.md
 
-Impactful decisions and assumptions for the Netr take-home. All entries marked [PROPOSED] until accepted by Yash; accepted entries drop that tag.
+Impactful decisions and assumptions for the Netr take-home. The Part 1 entries
+retain their historical proposal status. The implemented Part 2 entries below
+record the accepted choices and their corrections.
 
 ---
 
@@ -15,43 +17,72 @@ Impactful decisions and assumptions for the Netr take-home. All entries marked [
 
 ---
 
-### D02 — Part 2 storage: SQLite
-**Choice:** SQLite for all Part 2 storage.
+### D02 — Part 2 storage: measured SQLite raw bodies
+**Choice:** SQLite stores normalized data, attempts and exact response bodies as
+BLOBs for the bounded local source.
 **Alternatives:** Postgres, DuckDB, plain JSON files.
-**Why:** Zero infrastructure — no server to start alongside the app. Survives kill-and-restart natively (the DB file persists). Queryable, so the checks layer and ask-box can run SQL directly. The crawl volume (5,544 max requests, ~1–2 MB of results) fits trivially.
-**Date:** 2026-11-27
+**Why:** The implementation measured 42 valid source envelopes before choosing a
+format: mean 1,181.9524 bytes and maximum 1,497 bytes. The projected raw body
+size is about 6.6 MB at 5,544 requests and about 25 MB for three attempts at the
+sampled maximum. SQLite needs no service, survives kill-and-restart, supports
+the analytics queries, and keeps source links portable. The initial rough
+estimate was replaced by this measurement.
+**Date:** 2026-11-30
 
 ---
 
-### D03 — Part 2 ask-box: Text-to-SQL over RAG
-**Choice:** Ask-box generates SQL against pre-defined aggregated views, runs it, and narrates the result.
+### D03 — Part 2 ask-box: semantic intent over approved SQL
+**Choice:** The ask-box interprets a question into a validated semantic intent.
+The server selects approved parameterized SQL, runs it through Analytics, and
+renders the numerical answer from the result.
 **Alternatives:** RAG over raw text chunks; pure LLM memory; hybrid SQL + embeddings.
-**Why:** The brief specifically asks "show us how you know its answers are right." Text-to-SQL answers that directly — the SQL is auditable and the numbers are exact. Pure RAG cannot reliably compute aggregations (e.g. "weighted visibility share across stores this week") or guarantee precision on numerical queries. The key business questions (visibility trend, stock alerts, competitor movement) are all aggregation queries, not fuzzy recall. Each answer will display the source numbers or SQL that produced them.
-**Date:** 2026-11-27
+**Why:** The brief asks how an answer is known to be right. The approved SQL,
+parameters, result rows, formulas and source attempts are inspectable, while the
+model cannot execute arbitrary SQL or supply numerical prose. Pure RAG cannot
+reliably compute the required aggregations. This decision is accepted and is
+implemented by the API and ask-box contract.
+**Date:** 2026-11-30
 
 ---
 
-### D04 — S07 dedup at ingest, not at query time
-**Choice:** When the crawler receives S07 as a store, map it to S03 immediately at ingest. Store nothing under S07.
+### D04 — S07 canonicalization at ingest with alias metadata
+**Choice:** When acquisition receives S07, it maps the cell to S03 immediately.
+The catalog still preserves S07 as an alias with `canonical_id=S03`.
 **Alternatives:** Store both, deduplicate in views; note S07 in the coverage report.
-**Why:** S07 is an alias of S03 (identical lat/lng, identical SERP — confirmed from decoded mock config). Storing duplicate data would corrupt all aggregation. Deduplication at the crawl layer is cleaner and prevents double-counting at every downstream layer.
-**Date:** 2026-11-27
+**Why:** S07 is an alias of S03 with identical coordinates and SERP. Canonical
+storage prevents double-counting while retained alias metadata keeps catalog
+and filter behavior explainable.
+**Date:** 2026-11-30
 
 ---
 
-### D05 — Soft-fail disambiguation via re-query
-**Choice:** When a search returns `200 OK, results:[], has_next:false` with no `total` field, re-query the same `(store, keyword, day, page)` up to 2 times. If any re-query returns results, classify as `soft_fail_resolved` and use the filled response. If all 3 attempts are empty, classify as `genuine_empty`.
+### D05 — Malformed empties stay unmeasured
+**Choice:** When a search returns `200 OK, results:[], has_next:false` without
+`total`, retry the same cell/page within the global three-attempt budget. A
+filled valid response is `soft_fail_resolved`; repeated malformed empties are
+exhausted and remain unmeasured. Only a validated `total: 0` is
+`genuine_empty`.
 **Alternatives:** Treat all empty 200s as genuine; use a heuristic (e.g. known-empty keywords).
-**Why:** The mock returns soft fails randomly (4% of requests) and genuine empties deterministically (matcha powder in Pune). Re-querying is the only reliable disambiguation method — a genuine empty is seeded and reproducible; a soft fail is not. The brief says checks must "decide whether the data can be trusted."
-**Date:** 2026-11-27
+**Why:** Re-querying gives transient malformed responses a bounded recovery
+path, but repetition cannot prove that a response without `total` is genuine.
+The earlier wording would have promoted repeated malformed empties to genuine
+empties, so the implemented trust rule requires the source's explicit
+`total: 0`.
+**Date:** 2026-11-30
 
 ---
 
-### D06 — Partial coverage on Nov 9 outage: mark `partial`, not failed
-**Choice:** For `(S01/S02/S04/S05/S06, any keyword, 2026-11-09)`, page 1 is valid; pages 2–3 return 502. Store page 1 results, mark the triple as `partial`, show data with an asterisk on the dashboard.
+### D06 — Bounded retries and source-specific partial coverage
+**Choice:** Apply the bounded retry budget to retryable HTTP, transport and
+validation failures for every scope. When page 1 is accepted but required later
+pages remain unaccepted, mark the cell `partial` and retain first-screen
+eligibility. The Nov 9 mock outage is one source-specific example, not a
+hard-coded acquisition rule.
 **Alternatives:** Discard all data for affected cells; retry indefinitely.
-**Why:** Page 1 represents 8 results (the full first screen — what `background.md` says matters most). Discarding it wastes real signal. Marking it `partial` satisfies the "never show untrusted data as zero" principle while communicating the data gap. The 502 is deterministic on this day; retrying is pointless.
-**Date:** 2026-11-27
+**Why:** Page 1 represents the first screen and can carry useful measured
+signal. The state communicates the missing later evidence without showing the
+cell as zero. Retry exhaustion remains explicit in the page and cell reason.
+**Date:** 2026-11-30
 
 ---
 
@@ -59,15 +90,20 @@ Impactful decisions and assumptions for the Netr take-home. All entries marked [
 **Choice:** React (Vite + Tailwind) for dashboard; FastAPI as the backend API layer.
 **Alternatives:** Streamlit (faster to build); FastAPI + Jinja2 templates; plain HTML.
 **Why:** Explicit stack choice confirmed by Yash. React gives a more credible product demo for a founding engineer hire. Streamlit noted as fallback if time-pressed on Day 3+.
-**Date:** 2026-11-27
+**Date:** 2026-11-30
 
 ---
 
-### D08 — LLM key: support both OpenAI and Anthropic, no default
-**Choice:** Read `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` from the environment. The ask-box detects which is set and uses the appropriate client. If both are set, prefer OpenAI.
+### D08 — LLM key: support both providers with explicit selection when needed
+**Choice:** Read `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` from the environment.
+With one key, the provider can be inferred. When both keys are set,
+`PEAKFUEL_PROVIDER` must explicitly select `openai` or `anthropic`.
+`PEAKFUEL_MODEL` is always required and there is no default or silent fallback.
 **Alternatives:** Hardcode one provider; require a `MODEL_PROVIDER` env var.
-**Why:** Brief says "any AI model, read from an environment variable so we can run it with ours." Jai will test with his own key. No default means no surprise failures.
-**Date:** 2026-11-27
+**Why:** The brief allows the evaluator to supply its own provider key. Explicit
+selection avoids a hidden preference when both keys exist, and explicit model
+selection makes compatibility visible. No provider preference is encoded.
+**Date:** 2026-11-30
 
 ---
 
@@ -107,6 +143,6 @@ Impactful decisions and assumptions for the Netr take-home. All entries marked [
 |---|---|---|
 | m01 | Search-volume-weighted aggregates use `monthly_searches` from `/v1/keywords` | Required by background.md; ensures "protein bar" (92k) counts proportionally more than "matcha powder" (2.4k) |
 | m02 | Organic and sponsored visibility tracked in separate columns/views, never combined | background.md explicit: "keep the two apart; a single combined number hides the difference" |
-| m03 | Per-request outcome logged (status_code, error_type, retry_count, fetched_at) | Required for coverage reports and for diagnosing partial coverage post-crawl |
+| m03 | Per-request outcome logged with status, error category, attempt timing and Retry-After | Coverage reports must distinguish missing, partial and exhausted work, and operators need the attempt ledger to diagnose retry and resume behavior. |
 | m04 | S10 (Baner) gets a per-request timeout of ~10s + lower concurrency slot | 30% chance of 8s stall; without a timeout, one slow request blocks a concurrency slot indefinitely |
 | m05 | `moved` field in mock config is `null` — no store redirect logic needed currently | Decoded from _BLOB; no action required unless mock is updated |

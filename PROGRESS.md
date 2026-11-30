@@ -1,10 +1,12 @@
 # PROGRESS.md
 
-**Last updated:** 2026-11-27
+**Last updated:** 2026-11-30
 
 ## Current phase
 
-Phase 0: Planning and scaffolding. Setup complete; implementation not started.
+Phase 0: Planning and scaffolding. Setup complete; the original 2026-11-27
+snapshot below is retained. Part 2 implementation and delivery documentation
+are now in progress on `feat/part2-peakfuel`.
 
 ## Built & verified
 
@@ -34,7 +36,8 @@ Phase 0: Planning and scaffolding. Setup complete; implementation not started.
 
 ## Open decisions
 
-- None blocking. All decisions in DECISIONS.md are [PROPOSED].
+- None blocking. Part 1 entries retain their historical proposal status; Part 2
+  implementation decisions are recorded as accepted in DECISIONS.md.
 
 ## Verification notes
 
@@ -45,3 +48,28 @@ Phase 0: Planning and scaffolding. Setup complete; implementation not started.
 ## Known issues
 
 - None currently.
+
+## Part 2 delivery update (2026-11-30)
+
+### Built and verified
+
+- [x] Part 2 crawler, SQLite persistence, quality checks and analytics implemented.
+- [x] Part 2 API and ask-box implemented with typed boundaries and approved SQL evidence.
+- [x] Part 2 React/Vite/Tailwind morning dashboard implemented.
+- [x] SQLite raw-body format chosen after measurement: 42 valid envelopes, 1,181.9524-byte mean, 1,497-byte sample maximum.
+- [x] Python verification recorded: 129 tests passed, Ruff passed, strict mypy passed, locked sync passed.
+- [x] Frontend verification recorded: 10 tests passed, typecheck passed, lint passed, Vite build passed.
+- [x] Review corrections recorded for malformed empties, final-attempt replay, null-denominator losses, provider envelope/refusal handling, scope clearing and frontend evidence/trust states.
+
+### Acceptance still in progress
+
+- [ ] Coordinator full crawl restart and final status review.
+- [ ] Deterministic mock checks for outage, genuine empty, sponsored ownership and stockout patterns from the completed run.
+- [ ] Real API/UI workflow against the initialized full-crawl database.
+- [ ] Browser layout, mobile wrapping and focus-order acceptance.
+- [ ] Live OpenAI/Anthropic semantic calls. No provider keys were read in this session.
+
+The coordinator already has the full crawl running. Do not start another full
+crawler process against its database or claim final counts before that run and
+its restart checks finish. See `part2/README.md`, `part2/ACCEPTANCE.md` and the
+three implementation reports for the recorded evidence and limits.
