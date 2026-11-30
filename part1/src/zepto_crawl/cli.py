@@ -4,14 +4,16 @@ import argparse
 import asyncio
 import logging
 import sys
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
+from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime, timedelta, timezone
 
 from .auth import open_session
-from .client import AuthError, ZeptoTools
+from .client import AuthError, Tools, ZeptoTools
 from .config import DATA_DIR, KEYWORDS, LOCALITIES, OUTPUT_DIR, TOKEN_DIR, TOOL_SEARCH
-from .crawler import crawl
+from .crawler import SearchOutcome, crawl
 from .export import export_run
+from .runner import run_resiliently
 from .storage import RawStore
 
 # India has no daylight saving, and a fixed offset avoids needing tzdata on Windows.
@@ -101,8 +103,16 @@ async def _check() -> int:
 async def _crawl(run_date: str, locality_slugs: Sequence[str] | None, keywords: Sequence[str] | None) -> int:
     localities = [loc for loc in LOCALITIES if not locality_slugs or loc.slug in locality_slugs]
     chosen = [kw for kw in KEYWORDS if not keywords or kw in keywords]
-    async with open_session() as session:
-        outcomes = await crawl(ZeptoTools(session), RawStore(DATA_DIR), run_date, localities, chosen)
+
+    @asynccontextmanager
+    async def open_tools() -> AsyncIterator[Tools]:
+        async with open_session() as session:
+            yield ZeptoTools(session)
+
+    async def job(tools: Tools) -> list[SearchOutcome]:
+        return await crawl(tools, RawStore(DATA_DIR), run_date, localities, chosen)
+
+    outcomes = await run_resiliently(open_tools, job)
     for o in outcomes:
         print(f"{o.status:<9} {o.locality_slug:<26} {o.keyword:<15} rows={o.rows} {o.note}")
     statuses = [o.status for o in outcomes]
