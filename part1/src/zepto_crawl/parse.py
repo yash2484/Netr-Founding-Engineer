@@ -45,6 +45,7 @@ class ProductInfo(_Model):
     product_variant_id: str = Field(alias="productVariantId")
     brand: str | None = None
     brand_id: str | None = Field(default=None, alias="brandId")
+    store_product_id: str | None = Field(default=None, alias="storeProductId")  # follows the bound store
     category: str | None = None
     subcategory: str | None = None
 

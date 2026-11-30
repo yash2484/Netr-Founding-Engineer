@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 import httpx2
 import pytest
+from mcp.client.auth import OAuthTokenError
 
 from zepto_crawl.client import AuthError
 from zepto_crawl.crawler import SearchOutcome
@@ -65,6 +66,13 @@ async def test_truncated_searches_are_not_rerun():
 async def test_auth_error_inside_group_is_raised():
     h = Harness(ExceptionGroup("session task group", [AuthError("expired")]), [outcome("complete")])
     with pytest.raises(AuthError):
+        await h.run()
+    assert h.opens == 1
+
+
+async def test_sdk_oauth_error_inside_group_becomes_auth_error():
+    h = Harness(ExceptionGroup("session task group", [OAuthTokenError("code exchange failed")]))
+    with pytest.raises(AuthError, match="code exchange failed"):
         await h.run()
     assert h.opens == 1
 

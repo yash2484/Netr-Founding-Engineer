@@ -62,6 +62,21 @@ class RawStore:
         name = f"{slugify(keyword)}.json" if keyword else "_initial.json"
         return self.locality_dir(run_date, locality_slug) / "binding_checks" / name
 
+    def store_check_path(self, run_date: str, locality_slug: str, keyword: str) -> Path:
+        """The end-of-search details reply that shows which store the account was bound to."""
+        return self.locality_dir(run_date, locality_slug) / "store_checks" / f"{slugify(keyword)}.json"
+
+    def discard_search(self, run_date: str, locality_slug: str, keyword: str) -> Path | None:
+        """Move a search's pages aside (kept as evidence), so the next run fetches it from page 0."""
+        source = self.keyword_dir(run_date, locality_slug, keyword)
+        if not source.exists():
+            return None
+        n = 1
+        while (target := source.with_name(f"{source.name}.discarded-{n}")).exists():
+            n += 1
+        source.rename(target)
+        return target
+
     def catalog_path(self, variant_id: str) -> Path:
         # The ID comes from the server; refuse anything that could step outside the catalog folder.
         if not _SAFE_ID.fullmatch(variant_id):

@@ -39,6 +39,15 @@ def _primary(envelope: Envelope | None) -> str | None:
         return None
 
 
+# What the MCP data cannot show; stated here so the numbers are not read as more than they are.
+CAVEATS = (
+    "sponsored is Zepto's isAd flag as the MCP returns it. Whether the MCP marks sponsored slots at all "
+    "is unverified until a storefront spot-check, so sponsored = no is not proof of no ads.",
+    "MCP search results appear to leave out out-of-stock products, so in_stock is almost always yes. "
+    "Stock-outs are unmeasured here, not zero.",
+)
+
+
 def _brand_from_catalog(store: RawStore, variant_id: str) -> str | None:
     envelope = store.read(store.catalog_path(variant_id))
     if envelope is None:
@@ -92,22 +101,29 @@ def export_run(
                         brand_cache[item.product_variant_id] = _brand_from_catalog(
                             store, item.product_variant_id
                         )
-            rows = build_rows(loc.name, keyword, store_id, pages, brand_cache, target_brand)
+            outcome = outcomes.get((loc.slug, keyword))
+            status = _status(saved, outcome)
+            rows = build_rows(
+                loc.name, keyword, store_id, pages, brand_cache, target_brand, search_status=status
+            )
             all_rows.extend(rows)
 
             check = _primary(store.read(store.binding_check_path(run_date, loc.slug, keyword)))
-            outcome = outcomes.get((loc.slug, keyword))
+            end_check = store.read(store.store_check_path(run_date, loc.slug, keyword))
             fetched = [env.fetched_at for _, env in saved]
             searches.append(
                 {
                     "locality": loc.name,
                     "locality_slug": loc.slug,
                     "keyword": keyword,
-                    "status": _status(saved, outcome),
+                    "status": status,
                     "pages": len(saved),
                     "rows": len(rows) if saved else None,
                     "store_id": store_id or None,
+                    # Before the search: our coordinates still map to the run's store.
                     "binding_check_ok": None if check is None else check == store_id,
+                    # After the search: the account was still bound to that store (null: not checked).
+                    "end_store_check_ok": None if end_check is None else end_check.context.get("ok"),
                     "first_crawled_at": min(fetched) if fetched else None,
                     "last_crawled_at": max(fetched) if fetched else None,
                     "note": (outcome or {}).get("note", ""),
@@ -142,6 +158,7 @@ def export_run(
             "variants": len(variants),
             "variants_without_brand": sum(1 for v in variants if not brand_cache.get(v)),
         },
+        "caveats": list(CAVEATS),
         "searches": searches,
         "target_brand": {
             "name": target_brand,

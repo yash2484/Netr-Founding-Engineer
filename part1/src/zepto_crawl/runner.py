@@ -13,7 +13,7 @@ from contextlib import AbstractAsyncContextManager
 import anyio
 import httpx2
 
-from .client import AuthError, Tools, _walk
+from .client import Tools, _walk, auth_failure
 from .crawler import SearchOutcome
 
 log = logging.getLogger(__name__)
@@ -49,7 +49,7 @@ async def run_resiliently(
             async with open_tools() as tools:
                 outcomes = await job(tools)
         except Exception as exc:
-            auth = next((item for item in _walk(exc) if isinstance(item, AuthError)), None)
+            auth = auth_failure(exc)
             if auth is not None:
                 raise auth from exc
             if not is_connection_loss(exc) or attempt == max_tries:

@@ -18,6 +18,7 @@ CSV_COLUMNS: tuple[str, ...] = (
     "units_available",
     "store_id",
     "crawled_at",
+    "search_status",
     "page",
     "mrp",
     "pack_size",
@@ -53,12 +54,14 @@ def build_rows(
     pages: Sequence[FetchedPage],
     brands: Mapping[str, str | None],
     target_brand: str,
+    search_status: str = "",
 ) -> list[dict[str, str]]:
     """Build one CSV row per returned product, keeping repeats.
 
     Position counts the rows actually returned across pages (not page x 10), so a short page can
     never leave a gap. A variant seen earlier in the same search keeps its row and points back to
-    its first position in duplicate_of_position.
+    its first position in duplicate_of_position. search_status repeats the search's coverage
+    status on every row, so a row from an unfinished search never reads as a complete one.
     """
     target = target_brand.casefold()
     first_seen: dict[str, int] = {}
@@ -82,6 +85,7 @@ def build_rows(
                     "units_available": str(item.available_quantity),
                     "store_id": store_id,
                     "crawled_at": fetched.fetched_at,
+                    "search_status": search_status,
                     "page": str(fetched.page),
                     "mrp": _rupees(item.mrp),
                     "pack_size": item.pack_size or "",

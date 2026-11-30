@@ -68,3 +68,4 @@ def test_parse_product_details():
     assert info.product_variant_id == "1fdab57d-5b36-400d-9e71-98728e53de84"
     assert (info.brand, info.brand_id) == ("Max Protein", "54c402c6-ab56-4557-8dcf-c806afbf6d6c")
     assert (info.category, info.subcategory) == ("Munchies", "Energy Bars")
+    assert info.store_product_id == "e92724d2-2afa-4ad5-9999-937057d7e1aa"

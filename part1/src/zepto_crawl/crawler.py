@@ -129,8 +129,9 @@ async def crawl_keyword(
 
     page = len(saved)
     prev_count = _row_count(saved[-1][1]) if saved else None
+    ahead: tuple[ToolResponse, SearchPage] | None = None
     while page < MAX_PAGES:
-        fetched = await fetch(page)
+        fetched, ahead = ahead or await fetch(page), None
         if fetched is None:
             return SearchOutcome(loc.slug, keyword, "failed", page, rows, f"page {page} unreadable twice")
         response, data = fetched
@@ -147,7 +148,20 @@ async def crawl_keyword(
                 notes.append("no results (confirmed by re-query)")
 
         terminal = not data.products
-        if not terminal and prev_count is not None and prev_count < PAGE_SIZE:
+        if terminal and page + 1 < MAX_PAGES:
+            # Rows can be dropped after paging (short pages mid-list were seen live), so an empty page
+            # may sit mid-list. Look one page ahead before calling the list finished.
+            ahead = await fetch(page + 1)
+            if ahead is None:
+                return SearchOutcome(
+                    loc.slug, keyword, "failed", page, rows, f"page {page + 1} unreadable twice"
+                )
+            if ahead[1].products:
+                terminal = False
+                notes.append(f"page {page} came back empty but page {page + 1} had results")
+            else:
+                ahead = None
+        if not terminal and prev_count is not None and 0 < prev_count < PAGE_SIZE:
             notes.append(f"page {page - 1} was short but more results followed")
         context = {
             "locality": loc.name,
@@ -164,13 +178,76 @@ async def crawl_keyword(
         )
         log.info("%s/%s page %d: %d rows", loc.slug, keyword, page, len(data.products))
         if terminal:
-            return SearchOutcome(loc.slug, keyword, "complete", page + 1, rows, "; ".join(notes))
+            return await _finish(tools, store, run_date, loc, keyword, "complete", page + 1, rows, notes)
         rows += len(data.products)
         prev_count = len(data.products)
         page += 1
 
     notes.append(f"stopped at the {MAX_PAGES}-page cap")
-    return SearchOutcome(loc.slug, keyword, "truncated", page, rows, "; ".join(notes))
+    return await _finish(tools, store, run_date, loc, keyword, "truncated", page, rows, notes)
+
+
+async def _finish(
+    tools: Tools,
+    store: RawStore,
+    run_date: str,
+    loc: Locality,
+    keyword: str,
+    status: Status,
+    pages: int,
+    rows: int,
+    notes: list[str],
+) -> SearchOutcome:
+    problem = await check_store_after_search(tools, store, run_date, loc, keyword)
+    if problem is None:
+        return SearchOutcome(loc.slug, keyword, status, pages, rows, "; ".join(notes))
+    log.error("%s/%s: %s; pages set aside for a fresh fetch", loc.slug, keyword, problem)
+    store.discard_search(run_date, loc.slug, keyword)
+    return SearchOutcome(loc.slug, keyword, "failed", 0, 0, problem)
+
+
+async def check_store_after_search(
+    tools: Tools, store: RawStore, run_date: str, loc: Locality, keyword: str
+) -> str | None:
+    """Return a problem if the account's store changed while the search ran, else None.
+
+    The store is bound per account, so another session (or the Zepto app) can switch it mid-search,
+    and serviceability cannot show that because calling it re-binds. get_product_details answers
+    from the bound store without re-binding, so its storeProductId for the search's first product
+    must still match page 0's. A switch undone before this check goes unseen.
+    """
+    saved = store.saved_pages(run_date, loc.slug, keyword)
+    first = parse_search_page(saved[0][1].text, saved[0][1].structured_content).products if saved else []
+    if not first:
+        return None  # an empty search has nothing to compare
+    row = first[0]
+    arguments = {"product_variant_id": row.product_variant_id}
+    try:
+        response = await tools.call(TOOL_DETAILS, arguments)
+    except ToolCallFailed as exc:
+        return f"could not check the store after the search: {exc}"
+    try:
+        got = parse_product_details(response.text, response.structured_content).store_product_id
+    except ParseError:
+        got = None
+    ok = got == row.store_product_id
+    context = {
+        "locality": loc.name,
+        "keyword": keyword,
+        "expected_store_product_id": row.store_product_id,
+        "got_store_product_id": got,
+        "ok": ok,
+    }
+    envelope = _envelope(TOOL_DETAILS, arguments, response, context)
+    store.write(store.store_check_path(run_date, loc.slug, keyword), envelope)
+    if not ok:
+        return (
+            f"store changed during the search: page 0 had storeProductId {row.store_product_id}, "
+            f"the account's store now gives {got}"
+        )
+    if store.read(store.catalog_path(row.product_variant_id)) is None:
+        store.write(store.catalog_path(row.product_variant_id), envelope)  # spares resolve_brands a call
+    return None
 
 
 async def resolve_brands(tools: Tools, store: RawStore, variant_ids: Iterable[str]) -> dict[str, str | None]:
