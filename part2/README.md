@@ -11,15 +11,16 @@ code or data.
 ## Status
 
 The crawler, SQLite layer, quality checks, analytics, API, ask-box contract and
-frontend are implemented. The full-source acceptance run is still ongoing in
-the coordinator. Do not start a second crawler against the same database while
-that run is active, and do not treat an in-progress status as final crawl
-counts.
+frontend are implemented. The full crawl finished after a forced interruption
+and restart against the same database. Its final statuses, the deterministic
+mock patterns and the browser workflow are recorded in
+`ACCEPTANCE-QUESTIONS.md`. Do not start a second crawler against the same
+database.
 
 Live OpenAI and Anthropic calls were not tested because no provider key was read.
-The frontend has not completed a real-source browser acceptance pass in this
-session. The deterministic tests and local HTTP smoke test cover the provider
-boundary, API behavior, numerical rendering and frontend fixtures.
+Without a configured provider, the Ask panel shows the API's actionable
+unavailable error. Deterministic tests cover the provider boundary, API
+behavior and numerical rendering.
 
 ## Local setup
 
@@ -99,10 +100,26 @@ npm ci
 npm run dev
 ```
 
-Open `http://127.0.0.1:5173`. The frontend reads no provider secrets. It keeps
-organic and sponsored metrics separate, preserves missing trend gaps, labels
-partial and unknown states, and opens the exact SQL, parameters and rows used
-for a displayed result.
+Open `http://127.0.0.1:5173`. The frontend reads no provider secrets. A
+collapsible sidebar switches between five pages, each with its own URL hash:
+
+- **Today** (`#/today`): headline change, organic and sponsored KPIs with
+  sparklines, and four "check this morning" cards for losses, competitor gains,
+  latest-day stockouts and data quality.
+- **Visibility** (`#/visibility`): presence or slot-share trend charts per
+  channel, the endpoint comparison and a day-by-day table.
+- **Shelf moves** (`#/moves`): Peakfuel losses by channel and competitor
+  slot-share changes.
+- **Stock** (`#/stock`): state counts, a store-by-day stockout heatmap that
+  filters the product table, and paged product-day states.
+- **Data trust** (`#/trust`): cell states by day, state definitions, source
+  queries and metric formulas.
+
+The scope bar (date presets, city, stores, keywords, depth) applies to every
+page. The Ask panel opens from the sidebar or with `/` on any page and docks
+beside the report on wide screens. Organic and sponsored stay separate, trend
+gaps stay gaps, partial and unknown states keep their labels, and every
+Evidence button opens the exact SQL, parameters and rows behind a number.
 
 ## Ask-box configuration
 
@@ -207,7 +224,13 @@ npm run lint
 npm run build
 ```
 
-The recorded frontend gate passed 10 tests, typecheck, lint and the Vite build.
+The recorded frontend gate passed 23 tests (15 component, 8 helper), typecheck,
+lint and the Vite build. With the API and Vite running, the browser check from
+`part2/` drives the real UI:
+
+```powershell
+python scripts/browser_acceptance.py --check-unavailable --screenshots-dir data/ui
+```
 
 ## Review corrections
 
@@ -237,7 +260,3 @@ partial weighted coverage, and a recovery policy. Postgres is the later storage
 option once write volume and query latency justify the migration. Distributed
 queues, leases, repair commands, revision hashes, dataset hashes and
 materialized metrics are outside this take-home.
-
-The full-crawl acceptance remains ongoing. Its final status, deterministic mock
-patterns and browser workflow should be recorded after the coordinator's run
-finishes; this README does not claim those results in advance.

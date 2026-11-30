@@ -5,7 +5,7 @@ Run these from `part2` after the coordinator has produced
 
 ```powershell
 uv run python scripts/verify_acceptance.py --checkpoint-attempt 472 --checkpoint-count 435 --checkpoint-digest e40ee8094d102331f5345475efe7fe5d437262680e83deb26c42d163ee0248e5
-python scripts/browser_acceptance.py --check-unavailable --screenshots-dir data
+python scripts/browser_acceptance.py --check-unavailable --screenshots-dir data/ui
 ```
 
 The SQLite verifier is read-only. It checks explicit final cell statuses,
@@ -74,22 +74,31 @@ bounded response presentation. No provider key was read or used.
 
 ## Browser Acceptance
 
+The script was rewritten on 2026-11-30 for the multi-page dashboard (sidebar
+pages, Ask side panel). The run below is against that UI.
+
 Command:
 
 ```text
-python scripts/browser_acceptance.py --check-unavailable --screenshots-dir data
+python scripts/browser_acceptance.py --check-unavailable --screenshots-dir data/ui
 ```
 
 Result: `SUMMARY PASS browser acceptance`.
 
 Observed passes:
 
-- Peakfuel heading and Evidence control loaded.
-- Evidence first page loaded; next page requested `offset=100` and rendered.
-- Escape closed the evidence drawer and restored focus.
-- Nov 9 first-screen and full-search coverage states rendered distinctly.
-- 390px viewport had no horizontal overflow.
-- Explicit no-provider ask path rendered an actionable error.
+- The headline and the "Report pages" navigation loaded.
+- All five sidebar pages loaded at their `#/` hashes and marked the current link.
+- Data trust evidence loaded its first page, requested `offset=100` for the
+  next page, and Escape closed the drawer and returned focus to the Evidence
+  control.
+- Nov 9 kept 132 first-screen eligible cells and 77 full-search eligible cells.
+  The 55 partial outage cells count for first-screen metrics only.
+- `/` opened the Ask panel with the question focused, and the no-provider
+  path rendered an actionable error.
+- The sidebar collapsed to 68px.
+- At 390px the navigation docked at the bottom and no page had horizontal
+  overflow.
 - No browser page errors were observed.
 
 ## Limitations

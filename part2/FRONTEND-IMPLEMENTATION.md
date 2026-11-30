@@ -1,5 +1,39 @@
 # Task 3 frontend implementation
 
+> **Update 2026-11-30: multi-page redesign.** The single long page described
+> below was split into five hash-routed pages behind a collapsible sidebar, at
+> the owner's request: a project manager reads this every morning, so the
+> layout is built for scanning and clicking. The data contract and trust
+> semantics below are unchanged. What changed:
+>
+> - **Pages.** Today (headline, KPIs with sparklines, four "check this morning"
+>   cards), Visibility (per-channel trend charts, endpoint comparison, daily
+>   table), Shelf moves (losses by channel, competitor slot-share bars), Stock
+>   (state counts, store-by-day stockout heatmap that filters a paged table),
+>   Data trust (cell states by day, state definitions, source queries,
+>   formulas). Nav badges show losses, latest-day stockouts and partial or
+>   missing cells.
+> - **Ask.** A side panel reachable from every page (sidebar button or `/`).
+>   It docks beside the report at 1280px and wider and overlays below that.
+>   The last answer survives page changes. It still uses only the displayed
+>   scope and stays disabled during pending or failed refreshes.
+> - **Filters.** Date presets anchored to the last collected day, segmented
+>   City and Depth controls, and checkbox popovers for stores (grouped by city,
+>   alias marked) and keywords (with monthly searches) replace native
+>   selects. City changes still clear incompatible stores.
+> - **Headline** drops from 42–80px to 24–32px.
+> - **Charts** fit the y-axis to the measured range (clamped to 0–100%) so a
+>   two-point move is visible. Null days still break the line and are labelled
+>   "no eligible data" or "undefined", never drawn as zero. Organic and
+>   sponsored are separate small multiples, never one combined series.
+> - **Mobile.** At 860px and below the sidebar becomes a bottom bar and the
+>   scope controls fold behind one summary button.
+>
+> Code moved out of the single `App.tsx` into `routes.ts`, `analysis.ts` (pure
+> helpers, unit-tested), `components/` and `pages/`. Tests: 15 component and
+> 8 helper tests. `scripts/browser_acceptance.py` was rewritten for the new
+> layout and passes against the live API.
+
 Scope: `part2/frontend` and this report only. The page is a single Peakfuel
 morning read built with React, Vite, TypeScript and Tailwind's Vite plugin. No
 backend contract, crawler, root file, protected file, or Part 1 file was

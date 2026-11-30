@@ -1,5 +1,9 @@
 # Part 2 acceptance record
 
+This file keeps the forced-interruption checkpoint as it was recorded. The
+"pending" wording below describes that moment. Final statuses, the
+deterministic patterns and the browser run are in `ACCEPTANCE-QUESTIONS.md`.
+
 ## Full-source interruption checkpoint (2026-11-30)
 
 Started the unchanged mock on 127.0.0.1:8765 and the production CLI against

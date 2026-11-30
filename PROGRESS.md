@@ -4,9 +4,9 @@
 
 ## Current phase
 
-Phase 0: Planning and scaffolding. Setup complete; the original 2026-11-27
-snapshot below is retained. Part 2 implementation and delivery documentation
-are now in progress on `feat/part2-peakfuel`.
+Part 1 is merged to `main`. Part 2 is built, accepted against the collected
+database, and on `feat/part2-peakfuel` with the multi-page dashboard. The
+original 2026-11-27 planning snapshot below is retained for history.
 
 ## Built & verified
 
@@ -58,18 +58,15 @@ are now in progress on `feat/part2-peakfuel`.
 - [x] Part 2 React/Vite/Tailwind morning dashboard implemented.
 - [x] SQLite raw-body format chosen after measurement: 42 valid envelopes, 1,181.9524-byte mean, 1,497-byte sample maximum.
 - [x] Python verification recorded: 129 tests passed, Ruff passed, strict mypy passed, locked sync passed.
-- [x] Frontend verification recorded: 10 tests passed, typecheck passed, lint passed, Vite build passed.
 - [x] Review corrections recorded for malformed empties, final-attempt replay, null-denominator losses, provider envelope/refusal handling, scope clearing and frontend evidence/trust states.
+- [x] Full crawl finished after a forced interruption and restart. Verified 2026-11-30 by re-running `scripts/verify_acceptance.py` (SUMMARY PASS: 1,848 cells, 5,122 accepted pages, 5,643 attempts, checkpoint digest unchanged). Outage, genuine-empty, Brawn and P001 patterns pass; see `part2/ACCEPTANCE-QUESTIONS.md`.
+- [x] Part 2 checkpoint pushed: commits `3bb2096`, `ba5e55c`, `f5d4ae5` on `origin/feat/part2-peakfuel`.
+- [x] Dashboard redesigned into five sidebar pages (Today, Visibility, Shelf moves, Stock, Data trust) with an Ask side panel available on every page (`/` shortcut), clickable scope controls, gap-preserving charts and a smaller headline. Verified 2026-11-30: 23 frontend tests (15 component, 8 helper), lint, typecheck and build pass; `scripts/browser_acceptance.py --check-unavailable` passes against the live API (navigation, evidence pagination and focus, Nov 9 first-screen 132 vs full-search 77 eligible, Ask shortcut, collapse, 390px bottom nav with no overflow, no page errors).
 
-### Acceptance still in progress
+### Not verified
 
-- [ ] Coordinator full crawl restart and final status review.
-- [ ] Deterministic mock checks for outage, genuine empty, sponsored ownership and stockout patterns from the completed run.
-- [ ] Real API/UI workflow against the initialized full-crawl database.
-- [ ] Browser layout, mobile wrapping and focus-order acceptance.
-- [ ] Live OpenAI/Anthropic semantic calls. No provider keys were read in this session.
+- [ ] Live OpenAI/Anthropic semantic calls. No provider keys were read. Ask was verified only with an injected intent provider and the no-provider error path.
 
-The coordinator already has the full crawl running. Do not start another full
-crawler process against its database or claim final counts before that run and
-its restart checks finish. See `part2/README.md`, `part2/ACCEPTANCE.md` and the
-three implementation reports for the recorded evidence and limits.
+Do not recrawl to change the frontend. One crawler process owns the database;
+see `part2/README.md`, `part2/ACCEPTANCE-QUESTIONS.md` and the implementation
+reports for recorded evidence and limits.
