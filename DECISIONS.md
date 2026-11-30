@@ -75,6 +75,7 @@ Impactful decisions and assumptions for the Netr take-home. All entries marked [
 **Choice:** For each (locality, keyword), call `search_products` from `pageNumber` 0 upward until a page returns zero products. Save every page, including the empty one. Safety cap: 15 pages.
 **Alternatives:** A fixed 3 pages (the 2026-11-27 version of this decision, which assumed QuickShelf's 8-per-page layout).
 **Why:** Validated 2026-11-28: MCP pages hold 10 rows, `pageNumber` starts at 0, and depth changes day to day (84 results for Koramangala `protein bar` on 11-28, 90 on 11-27), so a fixed page count either truncates or over-requests. The full list costs about 9 pages per search, roughly 270 search calls per crawl. Positions past about 20 carry little shelf value (background.md: positions 1–8 are the first screen) and the writeup says so, but they are cheap to collect and useful as data.
+**Observed 2026-11-30 (first full crawl):** depth depends mostly on the keyword: 30 results (Koramangala `paneer`) to 130 (Whitefield `ice cream`), 300 search calls in all, 62 minutes. The cap counts the empty page, so the deepest search used 14 of 15 pages. A list that grows past 140 results is marked `truncated`, never silently cut. Raise the cap if that happens.
 **Date:** 2026-11-28
 
 ---
