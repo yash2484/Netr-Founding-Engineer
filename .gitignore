@@ -22,3 +22,9 @@ part1/data/
 # Local captures from the direct-endpoint attempt (kept on disk, not committed)
 zepto-*.json
 zepto-scripts/
+
+# Part 2 local runtime and verification artifacts
+part2/data/
+part2/frontend/test-results/
+part2/frontend/playwright-report/
+part2/.env
