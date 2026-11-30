@@ -250,6 +250,28 @@ distinguishes `unmeasured` from `undefined`, and exposes evidence with the
 source scope frozen. These are implementation findings from actual review and
 regression tests, not personal disagreement claims.
 
+## Approach and Findings
+
+The pipeline separates intent parsing from execution. The ask-box accepts a natural
+language question, routes it to a provider (Anthropic or OpenAI) to parse semantic
+intent, validates the returned intent against a fixed allowlist, executes approved
+deterministic SQL against aggregated analytics views, and renders numerical results
+with source evidence. This design ensures that every number in every answer is
+auditable: the SQL is shown, the parameters are shown, and the matched rows are
+shown. No LLM receives metrics, raw response bodies, or arbitrary SQL; refusals and
+malformed responses surface as clarifications, never as answers.
+
+Storage uses SQLite with raw response bytes retained as BLOBs for audit. Measured
+real response sizes (42 samples, 1,181 byte mean, 1,497 max) project to ~6.6 MB
+at full crawl scale. BLOBs keep attempt links portable and simplify resume; the
+pipeline does not maintain a separate digest-addressed file store.
+
+Coverage semantics separate first-screen (page 1 only) from full-search (all pages)
+eligibility. A partial cell with page 1 but no later pages feeds first-screen metrics
+while excluded from full-search aggregates. This matches the Nov 9 partial 502 outage
+pattern exactly and keeps the trust model coherent: missing data never shows as zero,
+partial data shows with an asterisk, and unknown observations don't become false facts.
+
 ## Scale and deferred work
 
 The current design targets one host and one crawler process. At 40 stores by

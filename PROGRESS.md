@@ -33,18 +33,19 @@ multi-page dashboard and improved ask-box sidebar layout. Ready for merge review
 - [x] Python verification: 129 tests pass, Ruff pass, strict mypy pass, locked sync pass
 - [x] Full crawl verified (2026-11-30): 1,848 cells, 5,122 accepted pages, 5,643 attempts, checkpoint digest unchanged. Outage, genuine-empty, Brawn and P001 patterns verified
 - [x] Frontend verification: 23 tests pass, lint pass, typecheck pass, build pass. Browser acceptance passes against live API
-- [x] Part 2 commits pushed: `3bb2096`, `ba5e55c`, `f5d4ae5`, `0170a18`, `9cb13bd`, `8e01c2d` on `origin/feat/part2-peakfuel`
+- [x] Part 2 commits pushed: `3bb2096`, `ba5e55c`, `f5d4ae5`, `0170a18`, `9cb13bd`, `8e01c2d`, `c676c2c`, `33cb97c` on `origin/feat/part2-peakfuel`
 - [x] PR #2 raised
+- [x] README.md status updated: ask-box verified with Anthropic API on 2026-11-30
+- [x] APPROACH.md created: architecture, decisions, why text-to-SQL worked
 
 ## In progress
 
-- [ ] Merge conflict resolution for PROGRESS.md (this file)
+- [ ] Finalize README.md: half-page on approach, findings, what was left out, nightly-scale plan, known limitations
 
 ## Next up
 
-1. Resolve PROGRESS.md conflict and merge to main
-2. Finalize README (run instructions, stack choices, what was left out, nightly-scale plan, known limitations)
-3. Write half-page document summarizing the approach and findings
+1. Finalize README.md with half-page on approach, findings, deferred work, nightly-scale plan
+2. Merge feat/part2-peakfuel to main after review approval
 
 ## Open decisions
 
