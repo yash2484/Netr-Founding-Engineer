@@ -1,4 +1,4 @@
-import type { Coverage, Ratio } from "./types";
+import type { Coverage, Depth, Ratio } from "./types";
 
 export function percent(ratio: Ratio | null | undefined, eligibleCells?: number): string {
   if (!ratio || ratio.value === null) {
@@ -23,11 +23,23 @@ export function dateLabel(value: string): string {
   );
 }
 
+export function dateRangeLabel(start: string, end: string): string {
+  return start === end ? dateLabel(start) : `${dateLabel(start)} to ${dateLabel(end)}`;
+}
+
+export function depthLabel(depth: Depth): string {
+  return depth === "first_screen" ? "First screen (positions 1–8)" : "Full search";
+}
+
+export function stateLabel(state: string): string {
+  return state.replaceAll("_", " ");
+}
+
 export function coverageLabel(coverage: Coverage): string {
   const complete = coverage.states.complete ?? 0;
   const partial = coverage.states.partial ?? 0;
   const missing = coverage.states.missing ?? 0;
-  return `${complete} complete${partial ? ` · ${partial} partial` : ""}${missing ? ` · ${missing} missing` : ""}`;
+  return `${complete} complete${partial ? `, ${partial} partial` : ""}${missing ? `, ${missing} missing` : ""}`;
 }
 
 export function ratioLabel(ratio: Ratio, eligibleCells: number): string {
@@ -36,7 +48,7 @@ export function ratioLabel(ratio: Ratio, eligibleCells: number): string {
 
 export function scopeSummary(scope: { city: string | null; stores: string[]; keywords: string[] }): string {
   const city = scope.city ?? "All cities";
-  const stores = scope.stores.length ? `${scope.stores.length} stores` : "All stores";
-  const keywords = scope.keywords.length ? `${scope.keywords.length} keywords` : "All keywords";
-  return `${city} · ${stores} · ${keywords}`;
+  const stores = scope.stores.length ? `${scope.stores.length} ${scope.stores.length === 1 ? "store" : "stores"}` : "all stores";
+  const keywords = scope.keywords.length ? `${scope.keywords.length} ${scope.keywords.length === 1 ? "keyword" : "keywords"}` : "all keywords";
+  return `${city}, ${stores}, ${keywords}`;
 }
