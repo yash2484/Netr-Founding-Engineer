@@ -17,10 +17,10 @@ mock patterns and the browser workflow are recorded in
 `ACCEPTANCE-QUESTIONS.md`. Do not start a second crawler against the same
 database.
 
-Live OpenAI and Anthropic calls were not tested because no provider key was read.
-Without a configured provider, the Ask panel shows the API's actionable
-unavailable error. Deterministic tests cover the provider boundary, API
-behavior and numerical rendering.
+Live OpenAI and Anthropic calls are testable when a provider key is set in the
+environment. The ask-box was verified with the Anthropic API and the mock
+server on 2026-11-30. Provider boundaries, API behavior and numerical rendering
+are deterministically tested.
 
 ## Local setup
 
