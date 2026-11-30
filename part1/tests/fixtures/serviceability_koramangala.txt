@@ -1,0 +1,17 @@
+✅ Zepto delivers to your location!
+
+Primary store ID: 796c71f3-568e-4d6d-8767-87285ad4f23a
+ETA: 10 minutes
+Store Type: PRIMARY_STORE
+Nightly Store: No
+
+
+Secondary Store ID: 843e630a-7896-462d-b7cf-712140483ed3
+Secondary ETA: 10 minutes
+
+Tertiary Store ID: 83aac9aa-1afa-4758-a0a4-948e3720d4fc
+Tertiary ETA: 10 minutes
+
+You can now search for products and place orders!
+
+This location has been linked to your current session for future requests.

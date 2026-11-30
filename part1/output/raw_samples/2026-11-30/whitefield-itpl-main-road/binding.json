@@ -1,0 +1,15 @@
+{
+  "tool": "get_location_serviceability",
+  "arguments": {
+    "latitude": 12.9874754,
+    "longitude": 77.7360728
+  },
+  "fetched_at": "2026-11-30T04:30:06Z",
+  "is_error": false,
+  "text": "✅ Zepto delivers to your location!\n\nPrimary store ID: 1a2ba310-07de-4a70-946c-b54f2a487646\nETA: 10 minutes\nStore Type: PRIMARY_STORE\nNightly Store: No\n\n\nSecondary Store ID: dccddf98-bc2f-4ca7-810e-93d59cca7ec2\nSecondary ETA: 10 minutes\n\nTertiary Store ID: 03b26203-507f-4489-b0ff-b34eb42a2215\nTertiary ETA: 10 minutes\n\nYou can now search for products and place orders!\n\nThis location has been linked to your current session for future requests.",
+  "structured_content": null,
+  "context": {
+    "locality": "Whitefield (ITPL Main Road), 560066",
+    "keyword": null
+  }
+}
