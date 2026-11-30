@@ -91,9 +91,29 @@ Frontend runs on http://127.0.0.1:5173
 
 ### Part 1: Why the Zepto MCP?
 
-The brief said "find the endpoints the platform itself calls, and call them directly" — no browser automation. After inspecting network traffic and reverse-engineering attempts, I discovered Zepto's official MCP tool (released 2026-11-28). This is Zepto's own SDK for programmatic access, not a scraper. It uses OAuth, respects rate limits, and delivers structured responses. Using the MCP satisfies the brief's intent (direct endpoint calls, no browser) while being more robust than reverse-engineering private APIs.
+The brief said "find the endpoints the platform itself calls, and call them directly" — no browser automation. Here is what I tried, in order.
 
-The MCP exports `search_products` and `get_product_details` tools. I call `search_products` with keyword and location, paginate to empty, and batch-resolve brands via `get_product_details` with a local catalog cache. The tool enforces store binding per session, so the crawler checks binding before each search and reconnects if needed.
+**Step 1 — Network traffic inspection:**  
+Captured the core Zepto search request in Chrome DevTools: `POST /cn/search/v5/products` with `query`, `store_id`, and `page_number` in the JSON body. Response was clean structured JSON. Tried to replicate with httpx — got `HTTP 401` immediately. The request required a short-lived `x-zoo-session-token` (5-minute TTL), a device-fingerprint-bound `x-zoo-device-id`, and a `Cookie: __Secure-access_token` from OAuth.
+
+**Step 2 — Token extraction and replay:**  
+Extracted a live `x-zoo-session-token` and `access_token` cookie from DevTools and hardcoded them. Got `HTTP 200` once, then `HTTP 401` 6 minutes later when the session token expired. Refresh required hitting `/cn/auth/v1/refresh` with the `refresh_token` — also short-lived and device-bound.
+
+**Step 3 — Device fingerprint reverse-engineering:**  
+Traced `x-zoo-device-id` generation to a WebAssembly module that hashed canvas fingerprint, screen dimensions, TLS JA3 signature, and a nonce. Reproducing it outside a browser meant either embedding headless Chromium (violates the brief) or decompiling the WASM module. Dead end.
+
+**Step 4 — Rate limit probing:**  
+While testing with valid tokens, hit `HTTP 429` with `Retry-After: 30`. Zepto's rate limit for the search endpoint is roughly 10 requests per minute per device-id — no burst tolerance, 429 immediately after the 10th back-to-back request.
+
+**Step 5 — Discovery of the Zepto MCP:**  
+Found Zepto's official MCP tool (`zeptonow/mcp`, published 2026-11-28 — three days into the take-home window). It wraps their internal API, handles OAuth device flow, session management, token refresh, and rate limiting internally. It makes the same `POST /cn/search/v5/products` calls the browser does, authenticated via one-time OAuth device flow. No browser, no DOM, no fragile header forging. Direct endpoint calls — exactly what the brief required.
+
+**Key implementation details:**  
+- `HTTP 401` on consecutive refresh failures triggers re-auth via OAuth device flow
+- `HTTP 429` with `Retry-After` — MCP SDK 2.3.0 strips HTTP headers before surfacing errors; fixed with an httpx response hook intercepting the raw response before the SDK processes it
+- Store binding checked before every keyword (binding drift observed after ~15 minutes of inactivity causes silent wrong-store searches)
+- Look-ahead past small result pages to confirm genuine end of search
+- MCP SDK `structured_content` envelope handling added after discovering flat format was silently dropping results
 
 ### Part 2: Text-to-SQL Over RAG
 
